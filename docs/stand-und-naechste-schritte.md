@@ -10,6 +10,12 @@ Domain hat der MCP-Server allerdings nicht.
 Vercel-Projekt existiert und baut jeden Push:
 `headache-harvest-alohaworld42s-projects.vercel.app`
 
+**Impressum erledigt (2026-11-22):** `VITE_LEGAL_NAME`, `VITE_LEGAL_ADDRESS`,
+`VITE_LEGAL_EMAIL` sind in Vercel für alle Umgebungen gesetzt (Johannes Detjen,
+Wien). Impressum zitiert jetzt § 5 ECG / § 25 MedienG statt § 5 DDG. Offen
+bleibt: AGB §7 sagt noch „Es gilt deutsches Recht“, und `support@schmerzverlauf.de`
+braucht ein echtes Postfach bei Strato.
+
 Domain `schmerzverlauf.de` ist bei Strato registriert, aber noch nicht verbunden.
 Klickstrecke dafür: [`domain-verbinden.md`](domain-verbinden.md). Die Code-Seite
 ist fertig, offen sind nur Vercel- und Strato-Einstellungen.
