@@ -222,7 +222,7 @@ const CONTENT: Record<LegalKind, Record<'de' | 'en', { title: string; blocks: Bl
       title: 'Impressum',
       blocks: [
         {
-          heading: 'Angaben gemäß § 5 DDG',
+          heading: 'Angaben gemäß § 5 ECG und § 25 MedienG',
           paragraphs: [operator.name, operator.address, `E-Mail: ${operator.email}`],
         },
         {
@@ -244,7 +244,7 @@ const CONTENT: Record<LegalKind, Record<'de' | 'en', { title: string; blocks: Bl
       title: 'Imprint',
       blocks: [
         {
-          heading: 'Information according to § 5 DDG',
+          heading: 'Information according to § 5 ECG and § 25 MedienG (Austria)',
           paragraphs: [operator.name, operator.address, `E-mail: ${operator.email}`],
         },
         {
