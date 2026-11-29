@@ -290,7 +290,6 @@ const de = {
 
   'legal.privacy': 'Datenschutz',
   'legal.terms': 'AGB',
-  'legal.imprint': 'Impressum',
   'legal.backHome': 'Zurück zur App',
   'legal.draftTitle': 'Entwurf – Betreiberangaben fehlen',
   'legal.draftBody':
@@ -600,7 +599,6 @@ const en: Record<TranslationKey, string> = {
 
   'legal.privacy': 'Privacy',
   'legal.terms': 'Terms',
-  'legal.imprint': 'Imprint',
   'legal.backHome': 'Back to the app',
   'legal.draftTitle': 'Draft – operator details missing',
   'legal.draftBody':

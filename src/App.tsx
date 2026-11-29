@@ -121,7 +121,6 @@ function AppInner() {
           <Route path="/clinicians" element={<Clinicians />} />
           <Route path="/legal/privacy" element={<Legal kind="privacy" />} />
           <Route path="/legal/terms" element={<Legal kind="terms" />} />
-          <Route path="/legal/imprint" element={<Legal kind="imprint" />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </AppShell>
@@ -140,7 +139,7 @@ function AppInner() {
         onOpenFullEditor={openEdit}
       />
       <ProDialog open={proOpen} onOpenChange={setProOpen} />
-      {/* Someone arriving on an imprint or privacy link should read that page,
+      {/* Someone arriving on a privacy or terms link should read that page,
           not have to dismiss a welcome dialog first. */}
       <Onboarding
         open={!settings.onboardingDone && !location.pathname.startsWith('/legal')}

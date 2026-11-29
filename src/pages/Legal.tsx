@@ -3,18 +3,17 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useApp } from '@/store/app-store';
 
-export type LegalKind = 'privacy' | 'terms' | 'imprint';
+export type LegalKind = 'privacy' | 'terms';
 
 const operator = {
   name: import.meta.env.VITE_LEGAL_NAME ?? '[Betreiber:in eintragen]',
   address: import.meta.env.VITE_LEGAL_ADDRESS ?? '[Anschrift eintragen]',
   email: import.meta.env.VITE_LEGAL_EMAIL ?? '[E-Mail eintragen]',
-  vatId: import.meta.env.VITE_LEGAL_VAT_ID ?? '',
 };
 
 /**
- * A German imprint with placeholder operator details is not merely incomplete,
- * it is a legal risk — and the placeholders are quiet enough to ship unnoticed.
+ * Placeholder operator details on the privacy page are not merely incomplete,
+ * they are a legal risk — and the placeholders are quiet enough to ship unnoticed.
  * Better to say so on the page than to find out by post.
  */
 const operatorMissing = !(
@@ -146,7 +145,7 @@ const CONTENT: Record<LegalKind, Record<'de' | 'en', { title: string; blocks: Bl
         {
           heading: '4. Widerrufsrecht für Verbraucher',
           paragraphs: [
-            'Verbraucher:innen haben das Recht, den Vertrag binnen 14 Tagen ohne Angabe von Gründen zu widerrufen. Der Widerruf ist formlos an die im Impressum genannte Adresse zu richten. Das Widerrufsrecht erlischt vorzeitig, wenn du ausdrücklich zustimmst, dass mit der Ausführung vor Ablauf der Widerrufsfrist begonnen wird, und du deine Kenntnis vom Erlöschen bestätigst.',
+            'Verbraucher:innen haben das Recht, den Vertrag binnen 14 Tagen ohne Angabe von Gründen zu widerrufen. Der Widerruf ist formlos an die in der Datenschutzerklärung genannte Adresse zu richten. Das Widerrufsrecht erlischt vorzeitig, wenn du ausdrücklich zustimmst, dass mit der Ausführung vor Ablauf der Widerrufsfrist begonnen wird, und du deine Kenntnis vom Erlöschen bestätigst.',
           ],
         },
         {
@@ -193,7 +192,7 @@ const CONTENT: Record<LegalKind, Record<'de' | 'en', { title: string; blocks: Bl
         {
           heading: '4. Right of withdrawal',
           paragraphs: [
-            'Consumers may withdraw from the contract within 14 days without giving reasons. The withdrawal can be sent informally to the address in the imprint. The right expires early if you expressly consent to the immediate performance and confirm your knowledge of that consequence.',
+            'Consumers may withdraw from the contract within 14 days without giving reasons. The withdrawal can be sent informally to the address in the privacy policy. The right expires early if you expressly consent to the immediate performance and confirm your knowledge of that consequence.',
           ],
         },
         {
@@ -212,50 +211,6 @@ const CONTENT: Record<LegalKind, Record<'de' | 'en', { title: string; blocks: Bl
           heading: '7. Final provisions',
           paragraphs: [
             'German law applies. If a provision is invalid, the remainder of the contract stays effective. The EU online dispute resolution platform is available at https://ec.europa.eu/consumers/odr. We are neither obliged nor willing to participate in dispute resolution proceedings before a consumer arbitration board.',
-          ],
-        },
-      ],
-    },
-  },
-  imprint: {
-    de: {
-      title: 'Impressum',
-      blocks: [
-        {
-          heading: 'Angaben gemäß § 5 ECG und § 25 MedienG',
-          paragraphs: [operator.name, operator.address, `E-Mail: ${operator.email}`],
-        },
-        {
-          heading: 'Verantwortlich für den Inhalt',
-          paragraphs: [`${operator.name}, Anschrift wie oben`],
-        },
-        ...(operator.vatId
-          ? [{ heading: 'Umsatzsteuer-Identifikationsnummer', paragraphs: [operator.vatId] }]
-          : []),
-        {
-          heading: 'Haftung für Inhalte',
-          paragraphs: [
-            'Als Diensteanbieter sind wir für eigene Inhalte auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich. Wir sind jedoch nicht verpflichtet, übermittelte oder gespeicherte fremde Informationen zu überwachen.',
-          ],
-        },
-      ],
-    },
-    en: {
-      title: 'Imprint',
-      blocks: [
-        {
-          heading: 'Information according to § 5 ECG and § 25 MedienG (Austria)',
-          paragraphs: [operator.name, operator.address, `E-mail: ${operator.email}`],
-        },
-        {
-          heading: 'Responsible for content',
-          paragraphs: [`${operator.name}, address as above`],
-        },
-        ...(operator.vatId ? [{ heading: 'VAT identification number', paragraphs: [operator.vatId] }] : []),
-        {
-          heading: 'Liability for content',
-          paragraphs: [
-            'As a service provider we are responsible for our own content on these pages under general law. We are, however, not obliged to monitor transmitted or stored third-party information.',
           ],
         },
       ],

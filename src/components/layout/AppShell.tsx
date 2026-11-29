@@ -141,9 +141,6 @@ export function AppShell({ children, onNewEntry }: AppShellProps) {
             <Link className="hover:text-foreground" to="/legal/terms">
               {t('legal.terms')}
             </Link>
-            <Link className="hover:text-foreground" to="/legal/imprint">
-              {t('legal.imprint')}
-            </Link>
           </span>
         </div>
       </footer>
