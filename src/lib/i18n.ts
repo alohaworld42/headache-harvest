@@ -307,6 +307,14 @@ const de = {
   'common.optional': 'optional',
   'common.entries': 'Einträge',
   'common.notFound': 'Seite nicht gefunden',
+
+  'install.title': 'Als App installieren',
+  'install.body': 'Lege Schmerzverlauf auf deinen Startbildschirm – startet wie eine App und funktioniert offline.',
+  'install.button': 'Hinzufügen',
+  'install.later': 'Später',
+  'install.iosTitle': 'Zum Home-Bildschirm hinzufügen',
+  'install.iosBody': 'Tippe unten in der Leiste auf {0} „Teilen“ und dann auf „Zum Home-Bildschirm“.',
+  'install.iosShareA11y': 'Teilen-Symbol',
 } as const;
 
 export type TranslationKey = keyof typeof de;
@@ -616,6 +624,14 @@ const en: Record<TranslationKey, string> = {
   'common.optional': 'optional',
   'common.entries': 'entries',
   'common.notFound': 'Page not found',
+
+  'install.title': 'Install as an app',
+  'install.body': 'Add Schmerzverlauf to your home screen – it opens like an app and works offline.',
+  'install.button': 'Add',
+  'install.later': 'Later',
+  'install.iosTitle': 'Add to home screen',
+  'install.iosBody': 'Tap {0} “Share” in the bottom bar, then “Add to Home Screen”.',
+  'install.iosShareA11y': 'Share icon',
 };
 
 const dictionaries: Record<Lang, Record<TranslationKey, string>> = { de, en };

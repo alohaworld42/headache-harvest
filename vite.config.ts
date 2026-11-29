@@ -35,7 +35,7 @@ export default defineConfig({
       name: 'site-url-robots-sitemap',
       apply: 'build',
       generateBundle() {
-        const pages = ['/', '/clinicians', '/legal/privacy', '/legal/terms', '/legal/imprint'];
+        const pages = ['/', '/clinicians', '/legal/privacy', '/legal/terms'];
         const urls = pages
           .map((page) => `  <url><loc>${SITE_URL}${page}</loc></url>`)
           .join('\n');
