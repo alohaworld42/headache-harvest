@@ -7,7 +7,6 @@ import { AppShell } from '@/components/layout/AppShell';
 import { Onboarding } from '@/components/Onboarding';
 import { EntryDialog } from '@/components/entry/EntryDialog';
 import { QuickEntrySheet } from '@/components/entry/QuickEntrySheet';
-import { ProDialog } from '@/components/pro/ProDialog';
 import { useIsMobile } from '@/hooks/use-media-query';
 import CalendarPage from '@/pages/CalendarPage';
 import Dashboard from '@/pages/Dashboard';
@@ -15,7 +14,6 @@ import InsightsPage from '@/pages/InsightsPage';
 import Legal from '@/pages/Legal';
 import Clinicians from '@/pages/Clinicians';
 import NotFound from '@/pages/NotFound';
-import ProSuccess from '@/pages/ProSuccess';
 import ReportPage from '@/pages/ReportPage';
 import SettingsPage from '@/pages/SettingsPage';
 import { ISO } from '@/lib/analytics';
@@ -76,7 +74,6 @@ function AppInner() {
   const [quickOpen, setQuickOpen] = useState(false);
   const [editing, setEditing] = useState<Attack | undefined>();
   const [entryDate, setEntryDate] = useState<string | undefined>();
-  const [proOpen, setProOpen] = useState(false);
   const isMobile = useIsMobile();
 
   useReminder();
@@ -100,24 +97,15 @@ function AppInner() {
     setEntryOpen(true);
   }, []);
 
-  const openPro = useCallback(() => setProOpen(true), []);
-
   return (
     <>
       <AppShell onNewEntry={() => openNew()}>
         <Routes>
-          <Route
-            path="/"
-            element={<Dashboard onNewEntry={() => openNew()} onEditEntry={openEdit} onUpgrade={openPro} />}
-          />
-          <Route
-            path="/calendar"
-            element={<CalendarPage onNewEntry={openNew} onEditEntry={openEdit} onUpgrade={openPro} />}
-          />
-          <Route path="/insights" element={<InsightsPage onUpgrade={openPro} />} />
-          <Route path="/report" element={<ReportPage onUpgrade={openPro} />} />
-          <Route path="/settings" element={<SettingsPage onUpgrade={openPro} />} />
-          <Route path="/pro/success" element={<ProSuccess />} />
+          <Route path="/" element={<Dashboard onNewEntry={() => openNew()} onEditEntry={openEdit} />} />
+          <Route path="/calendar" element={<CalendarPage onNewEntry={openNew} onEditEntry={openEdit} />} />
+          <Route path="/insights" element={<InsightsPage />} />
+          <Route path="/report" element={<ReportPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
           <Route path="/clinicians" element={<Clinicians />} />
           <Route path="/legal/privacy" element={<Legal kind="privacy" />} />
           <Route path="/legal/terms" element={<Legal kind="terms" />} />
@@ -126,20 +114,13 @@ function AppInner() {
         </Routes>
       </AppShell>
 
-      <EntryDialog
-        open={entryOpen}
-        onOpenChange={setEntryOpen}
-        attack={editing}
-        defaultDate={entryDate}
-        onUpgrade={openPro}
-      />
+      <EntryDialog open={entryOpen} onOpenChange={setEntryOpen} attack={editing} defaultDate={entryDate} />
       <QuickEntrySheet
         open={quickOpen}
         onOpenChange={setQuickOpen}
         defaultDate={entryDate}
         onOpenFullEditor={openEdit}
       />
-      <ProDialog open={proOpen} onOpenChange={setProOpen} />
       {/* Someone arriving on an imprint or privacy link should read that page,
           not have to dismiss a welcome dialog first. */}
       <Onboarding

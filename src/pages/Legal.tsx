@@ -56,9 +56,9 @@ const CONTENT: Record<LegalKind, Record<'de' | 'en', { title: string; blocks: Bl
           ],
         },
         {
-          heading: 'Zahlungsabwicklung',
+          heading: 'Spenden',
           paragraphs: [
-            'Für den Kauf von Pro nutzen wir Stripe. Beim Bezahlvorgang verarbeitet Stripe die von dir eingegebenen Zahlungs- und Rechnungsdaten eigenverantwortlich; Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO. Wir erhalten von Stripe lediglich die Information, dass eine Zahlung erfolgreich war, sowie die zugehörige E-Mail-Adresse zur Ausstellung des Lizenzschlüssels. Es wird keine Datenbank mit Kundendaten betrieben – der Lizenzschlüssel wird signiert erzeugt und nur lokal bei dir gespeichert.',
+            'Die App ist vollständig kostenlos. Wer die Entwicklung unterstützen möchte, kann freiwillig über Ko-fi spenden. Der Spenden-Button verlinkt lediglich auf die externe Seite von Ko-fi Inc.; wir verarbeiten dabei keine Daten, da die App selbst keine Zahlungs- oder Spenderdaten erhält oder weitergibt. Es gilt die Datenschutzerklärung von Ko-fi.',
           ],
         },
         {
@@ -101,9 +101,9 @@ const CONTENT: Record<LegalKind, Record<'de' | 'en', { title: string; blocks: Bl
           ],
         },
         {
-          heading: 'Payments',
+          heading: 'Donations',
           paragraphs: [
-            'Pro purchases are handled by Stripe. Stripe processes the payment and billing data you enter as an independent controller; the legal basis is Art. 6(1)(b) GDPR. We only receive confirmation that a payment succeeded plus the associated e-mail address in order to issue a licence key. No customer database is operated – the licence key is generated as a signed token and stored only on your device.',
+            'The app is entirely free. Anyone who wants to support its development can donate voluntarily via Ko-fi. The donate button only links to Ko-fi Inc.\u2019s external site; we process no data in doing so, since the app itself never receives or forwards any payment or donor data. Ko-fi\u2019s own privacy policy applies there.',
           ],
         },
         {
@@ -123,96 +123,70 @@ const CONTENT: Record<LegalKind, Record<'de' | 'en', { title: string; blocks: Bl
   },
   terms: {
     de: {
-      title: 'Allgemeine Geschäftsbedingungen',
+      title: 'Nutzungsbedingungen',
       blocks: [
         {
           heading: '1. Leistungsumfang',
           paragraphs: [
-            'Die App stellt ein digitales Schmerz-Tagebuch bereit. Die Basisfunktionen sind kostenlos. Mit „Pro" werden zusätzliche Auswertungen, der Arztbericht und Exportfunktionen freigeschaltet.',
+            'Die App stellt ein digitales Schmerz-Tagebuch bereit – Kalender, Auswertungen, Arztbericht und Exportfunktionen eingeschlossen. Die Nutzung ist vollständig kostenlos. Es wird kein Kaufvertrag geschlossen, es gibt keine Preise, keine Lizenzschlüssel und kein Nutzerkonto.',
           ],
         },
         {
-          heading: '2. Vertragsschluss und Preise',
+          heading: '2. Spenden',
           paragraphs: [
-            'Der Vertrag kommt mit Abschluss des Bezahlvorgangs über Stripe zustande. Es gelten die im Bezahlvorgang angezeigten Preise inklusive gesetzlicher Umsatzsteuer. Pro wird als Einmalkauf (dauerhafte Nutzung) oder als Jahreslizenz angeboten.',
+            'Die App finanziert sich ausschließlich über freiwillige Spenden via Ko-fi. Eine Spende ist keine Gegenleistung für eine Funktion der App und begründet keinen Vertrag mit uns; sie läuft vollständig über Ko-fi als eigenständigen Anbieter, dessen eigene Bedingungen gelten.',
           ],
         },
         {
-          heading: '3. Lizenz',
-          paragraphs: [
-            'Nach Zahlung erhältst du einen Lizenzschlüssel zur Nutzung auf deinen eigenen Geräten. Eine Weitergabe an Dritte ist nicht gestattet.',
-          ],
-        },
-        {
-          heading: '4. Widerrufsrecht für Verbraucher',
-          paragraphs: [
-            'Verbraucher:innen haben das Recht, den Vertrag binnen 14 Tagen ohne Angabe von Gründen zu widerrufen. Der Widerruf ist formlos an die im Impressum genannte Adresse zu richten. Das Widerrufsrecht erlischt vorzeitig, wenn du ausdrücklich zustimmst, dass mit der Ausführung vor Ablauf der Widerrufsfrist begonnen wird, und du deine Kenntnis vom Erlöschen bestätigst.',
-          ],
-        },
-        {
-          heading: '5. Keine medizinische Beratung',
+          heading: '3. Keine medizinische Beratung',
           paragraphs: [
             'Die App dient der Selbstdokumentation. Sie stellt keine Diagnose, gibt keine Therapieempfehlung und ersetzt keine ärztliche Behandlung. Hinweise wie die Warnung vor Medikamenten-Übergebrauch sind allgemeine Informationen und kein medizinischer Rat.',
           ],
         },
         {
-          heading: '6. Verfügbarkeit und Haftung',
+          heading: '4. Verfügbarkeit und Haftung',
           paragraphs: [
-            'Die App wird mit Sorgfalt bereitgestellt, eine ununterbrochene Verfügbarkeit wird nicht geschuldet. Die Haftung ist auf Vorsatz und grobe Fahrlässigkeit beschränkt; bei Verletzung wesentlicher Vertragspflichten haften wir auch bei einfacher Fahrlässigkeit, begrenzt auf den vertragstypischen, vorhersehbaren Schaden. Für den Verlust lokal gespeicherter Daten wird nicht gehaftet – erstelle regelmäßig Backups.',
+            'Die App wird mit Sorgfalt bereitgestellt, eine ununterbrochene Verfügbarkeit wird nicht geschuldet. Die Haftung ist auf Vorsatz und grobe Fahrlässigkeit beschränkt; bei Verletzung wesentlicher Pflichten haften wir auch bei einfacher Fahrlässigkeit, begrenzt auf den vertragstypischen, vorhersehbaren Schaden. Für den Verlust lokal gespeicherter Daten wird nicht gehaftet – erstelle regelmäßig Backups.',
           ],
         },
         {
-          heading: '7. Schlussbestimmungen',
+          heading: '5. Schlussbestimmungen',
           paragraphs: [
-            'Es gilt deutsches Recht. Ist eine Bestimmung unwirksam, bleibt der übrige Vertrag wirksam. Die EU-Plattform zur Online-Streitbeilegung findest du unter https://ec.europa.eu/consumers/odr. Wir sind nicht verpflichtet und nicht bereit, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.',
+            'Es gilt österreichisches Recht. Ist eine Bestimmung unwirksam, bleiben die übrigen Bestimmungen wirksam.',
           ],
         },
       ],
     },
     en: {
-      title: 'Terms and conditions',
+      title: 'Terms of use',
       blocks: [
         {
           heading: '1. Scope of service',
           paragraphs: [
-            'The app provides a digital pain diary. Core features are free. "Pro" unlocks additional analyses, the doctor report and export functions.',
+            'The app provides a digital pain diary – calendar, analysis, doctor report and export included. It is entirely free to use. No purchase contract is concluded, there are no prices, no licence keys and no user account.',
           ],
         },
         {
-          heading: '2. Contract and prices',
+          heading: '2. Donations',
           paragraphs: [
-            'The contract is concluded when the payment via Stripe is completed. The prices shown during checkout apply, including statutory VAT. Pro is offered as a one-time purchase (permanent use) or as an annual licence.',
+            'The app is funded solely by voluntary donations via Ko-fi. A donation is not consideration for any feature of the app and creates no contract with us; it runs entirely through Ko-fi as an independent provider, whose own terms apply.',
           ],
         },
         {
-          heading: '3. Licence',
-          paragraphs: [
-            'After payment you receive a licence key for use on your own devices. Passing it on to third parties is not permitted.',
-          ],
-        },
-        {
-          heading: '4. Right of withdrawal',
-          paragraphs: [
-            'Consumers may withdraw from the contract within 14 days without giving reasons. The withdrawal can be sent informally to the address in the imprint. The right expires early if you expressly consent to the immediate performance and confirm your knowledge of that consequence.',
-          ],
-        },
-        {
-          heading: '5. No medical advice',
+          heading: '3. No medical advice',
           paragraphs: [
             'The app is a self-documentation tool. It does not provide a diagnosis or therapy recommendation and does not replace medical treatment. Hints such as the medication-overuse warning are general information, not medical advice.',
           ],
         },
         {
-          heading: '6. Availability and liability',
+          heading: '4. Availability and liability',
           paragraphs: [
-            'The app is provided with care, but uninterrupted availability is not owed. Liability is limited to intent and gross negligence; for breaches of essential contractual duties we are also liable for simple negligence, limited to foreseeable damage typical for this type of contract. We are not liable for the loss of locally stored data – please create backups regularly.',
+            'The app is provided with care, but uninterrupted availability is not owed. Liability is limited to intent and gross negligence; for breaches of essential duties we are also liable for simple negligence, limited to foreseeable damage typical for this type of use. We are not liable for the loss of locally stored data – please create backups regularly.',
           ],
         },
         {
-          heading: '7. Final provisions',
-          paragraphs: [
-            'German law applies. If a provision is invalid, the remainder of the contract stays effective. The EU online dispute resolution platform is available at https://ec.europa.eu/consumers/odr. We are neither obliged nor willing to participate in dispute resolution proceedings before a consumer arbitration board.',
-          ],
+          heading: '5. Final provisions',
+          paragraphs: ['Austrian law applies. If a provision is invalid, the remaining provisions stay effective.'],
         },
       ],
     },

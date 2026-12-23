@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Check, Coffee, Copy, Download, FileSpreadsheet, ShieldCheck, Sparkles, Trash2, Upload } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Coffee, Download, FileSpreadsheet, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   AlertDialog,
@@ -20,7 +19,7 @@ import { Switch } from '@/components/ui/switch';
 import { BackupDialog } from '@/components/backup/BackupDialog';
 import { attacksToCsv, downloadFile, timestampedName } from '@/lib/export';
 import { decryptBackup, encryptBackup, isEncryptedBackup, WrongPassphraseError } from '@/lib/crypto';
-import { KOFI_URL } from '@/lib/pro';
+import { KOFI_URL } from '@/lib/donate';
 import { buildBackup, parseBackup } from '@/lib/storage';
 import { useApp } from '@/store/app-store';
 import { APP_VERSION } from '@/lib/version';
@@ -54,23 +53,13 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   );
 }
 
-export default function SettingsPage({ onUpgrade }: { onUpgrade: () => void }) {
-  const { t, data, attacks, settings, lang, pro, updateSettings, importAttacks, clearAttacks } = useApp();
+export default function SettingsPage() {
+  const { t, data, attacks, settings, lang, updateSettings, importAttacks, clearAttacks } = useApp();
   const fileInput = useRef<HTMLInputElement>(null);
   const [confirmClear, setConfirmClear] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [backupMode, setBackupMode] = useState<'create' | 'restore' | null>(null);
   /** Holds an encrypted file until the passphrase has been entered. */
   const [pendingCipher, setPendingCipher] = useState<string | null>(null);
-  const [params, setParams] = useSearchParams();
-
-  // Stripe sends people back here when they abandon the checkout.
-  useEffect(() => {
-    if (params.get('checkout') !== 'cancelled') return;
-    toast.info(t('pro.checkoutCancelled'));
-    params.delete('checkout');
-    setParams(params, { replace: true });
-  }, [params, setParams, t]);
 
   const exportJson = () => {
     if (!attacks.length) {
@@ -87,10 +76,6 @@ export default function SettingsPage({ onUpgrade }: { onUpgrade: () => void }) {
   };
 
   const exportCsv = () => {
-    if (!pro.active) {
-      onUpgrade();
-      return;
-    }
     if (!attacks.length) {
       toast.error(t('toast.noData'));
       return;
@@ -147,53 +132,12 @@ export default function SettingsPage({ onUpgrade }: { onUpgrade: () => void }) {
     }
   };
 
-  const copyLicense = async () => {
-    if (!data.license?.token) return;
-    await navigator.clipboard.writeText(data.license.token);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
   return (
     <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">{t('settings.title')}</h1>
         <p className="text-sm text-muted-foreground">{t('settings.subtitle')}</p>
       </header>
-
-      <Card title={t('pro.title')}>
-        {pro.active ? (
-          <div className="space-y-3 pt-2">
-            <div className="flex items-center gap-2 text-sm text-primary">
-              <Sparkles className="h-4 w-4" />
-              {pro.source === 'trial' ? t('pro.trialActive', pro.trialDaysLeft) : t('pro.active')}
-            </div>
-            {data.license?.token && (
-              <div className="space-y-1.5">
-                <p className="text-xs text-muted-foreground">{t('pro.keyNotice')}</p>
-                <div className="flex gap-2">
-                  <Input readOnly value={data.license.token} className="font-mono text-xs" />
-                  <Button variant="secondary" size="icon" onClick={copyLicense} aria-label={t('pro.copy')}>
-                    {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                  </Button>
-                </div>
-              </div>
-            )}
-            {pro.source === 'trial' && (
-              <Button size="sm" onClick={onUpgrade}>
-                {t('action.upgrade')}
-              </Button>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-3 pt-2">
-            <p className="text-sm text-muted-foreground">{t('pro.subtitle')}</p>
-            <Button size="sm" onClick={onUpgrade}>
-              {t('action.upgrade')}
-            </Button>
-          </div>
-        )}
-      </Card>
 
       <Card title={t('settings.title')}>
         <Row title={t('settings.language')}>
@@ -322,7 +266,7 @@ export default function SettingsPage({ onUpgrade }: { onUpgrade: () => void }) {
         <Row title={t('settings.exportCsv')} hint={t('settings.exportCsvHint')}>
           <Button variant="outline" size="sm" className="gap-1.5" onClick={exportCsv}>
             <FileSpreadsheet className="h-4 w-4" />
-            {pro.active ? t('action.export') : t('pro.badge')}
+            {t('action.export')}
           </Button>
         </Row>
         <Row title={t('settings.danger')} hint={t('settings.dangerHint')}>
@@ -338,13 +282,13 @@ export default function SettingsPage({ onUpgrade }: { onUpgrade: () => void }) {
         </Row>
       </Card>
 
-      <Card title={t('pro.donate')}>
+      <Card title={t('donate.title')}>
         <div className="space-y-3 pt-2">
-          <p className="text-sm text-muted-foreground">{t('pro.donateHint')}</p>
+          <p className="text-sm text-muted-foreground">{t('donate.hint')}</p>
           <Button asChild variant="outline" size="sm" className="gap-1.5">
             <a href={KOFI_URL} target="_blank" rel="noopener noreferrer">
               <Coffee className="h-4 w-4" />
-              {t('pro.donateShort')}
+              {t('donate.short')}
             </a>
           </Button>
         </div>

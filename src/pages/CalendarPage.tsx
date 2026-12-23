@@ -6,7 +6,6 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AttackList } from '@/components/common/AttackList';
 import { MonthGrid } from '@/components/calendar/MonthGrid';
 import { YearHeatmap } from '@/components/calendar/YearHeatmap';
-import { ProGate } from '@/components/pro/ProGate';
 import { ISO } from '@/lib/analytics';
 import { useApp } from '@/store/app-store';
 import type { Attack } from '@/lib/types';
@@ -14,10 +13,9 @@ import type { Attack } from '@/lib/types';
 interface CalendarPageProps {
   onNewEntry: (date: string) => void;
   onEditEntry: (attack: Attack) => void;
-  onUpgrade: () => void;
 }
 
-export default function CalendarPage({ onNewEntry, onEditEntry, onUpgrade }: CalendarPageProps) {
+export default function CalendarPage({ onNewEntry, onEditEntry }: CalendarPageProps) {
   const { t, attacks, locale } = useApp();
   const [month, setMonth] = useState(() => new Date());
   const [year, setYear] = useState(() => new Date().getFullYear());
@@ -57,18 +55,16 @@ export default function CalendarPage({ onNewEntry, onEditEntry, onUpgrade }: Cal
           onSelectDate={setSelected}
         />
       ) : (
-        <ProGate onUpgrade={onUpgrade}>
-          <YearHeatmap
-            year={year}
-            onYearChange={setYear}
-            attacks={attacks}
-            onSelectDate={(date) => {
-              setSelected(date);
-              setMonth(parseISO(date));
-              setView('month');
-            }}
-          />
-        </ProGate>
+        <YearHeatmap
+          year={year}
+          onYearChange={setYear}
+          attacks={attacks}
+          onSelectDate={(date) => {
+            setSelected(date);
+            setMonth(parseISO(date));
+            setView('month');
+          }}
+        />
       )}
 
       <section className="surface p-4 sm:p-5">

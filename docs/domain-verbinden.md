@@ -76,20 +76,14 @@ dig +short schmerzverlauf.de
 dig +short www.schmerzverlauf.de
 ```
 
-## 3. `APP_URL` setzen und neu deployen
+## 3. Legal-Variablen setzen und neu deployen
 
 *Vercel → Settings → Environment Variables*, für **Production**:
+`VITE_LEGAL_NAME`, `VITE_LEGAL_ADDRESS`, `VITE_LEGAL_EMAIL` (optional
+`VITE_LEGAL_VAT_ID`, `VITE_KOFI_HANDLE`).
 
-```
-APP_URL=https://schmerzverlauf.de
-```
-
-Stripe leitet nach dem Kauf hierhin zurück (`/pro/success`). Ohne die Variable
-nimmt `api/checkout.ts` den Host der Anfrage — das funktioniert, schickt Käufer
-aber je nach Einstiegspunkt auf die `*.vercel.app`-Adresse zurück.
-
-Anschließend **einmal neu deployen**. Die `VITE_LEGAL_*`-Variablen werden beim
-Build eingebacken; ohne Redeploy wirkt kein Nachtrag.
+Anschließend **einmal neu deployen**. Diese Variablen werden beim Build
+eingebacken; ohne Redeploy wirkt kein Nachtrag.
 
 ## 4. Prüfen
 
@@ -97,9 +91,8 @@ Build eingebacken; ohne Redeploy wirkt kein Nachtrag.
 npm run preflight -- https://schmerzverlauf.de
 ```
 
-Prüft SPA-Rewrite auf der Stripe-Rückleitung, `/api/checkout` mit aufgelösten
-Preisen, dass `/api/license` einen gefälschten Token ablehnt, und dass keine
-Impressum-Platzhalter mehr im Bundle stecken.
+Prüft die SPA-Rewrite auf einem Direktaufruf, dass keine Impressum-Platzhalter
+mehr im Bundle stecken, und die Security-Header.
 
 Bricht das Skript mit Exit 2 ab, läuft es gegen die SSO-Wand — das heißt „konnte
 nicht prüfen", nicht „geprüft und kaputt". Gegen `schmerzverlauf.de` darf das

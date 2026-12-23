@@ -16,22 +16,21 @@ import { AttackList } from '@/components/common/AttackList';
 import { RangeSelect, rangeDays, type RangeValue } from '@/components/common/RangeSelect';
 import { StatTile } from '@/components/common/StatTile';
 import { ISO, formatDurationShort, mohByMonth, monthlySeries, streaks, summarize } from '@/lib/analytics';
-import { FREE_ANALYSIS_DAYS, KOFI_URL } from '@/lib/pro';
+import { KOFI_URL } from '@/lib/donate';
 import { useApp } from '@/store/app-store';
 import type { Attack } from '@/lib/types';
 
 interface DashboardProps {
   onNewEntry: () => void;
   onEditEntry: (attack: Attack) => void;
-  onUpgrade: () => void;
 }
 
 /** Nag about backups once there is enough in the diary to be worth losing. */
 const BACKUP_NAG_MIN_ENTRIES = 8;
 const BACKUP_NAG_AFTER_DAYS = 45;
 
-export default function Dashboard({ onNewEntry, onEditEntry, onUpgrade }: DashboardProps) {
-  const { t, attacks, lang, locale, pro, settings, updateSettings } = useApp();
+export default function Dashboard({ onNewEntry, onEditEntry }: DashboardProps) {
+  const { t, attacks, lang, locale, settings, updateSettings } = useApp();
   const [range, setRange] = useState<RangeValue>('90');
 
   const daysSince = (iso?: string) =>
@@ -76,12 +75,7 @@ export default function Dashboard({ onNewEntry, onEditEntry, onUpgrade }: Dashbo
           <h1 className="text-2xl font-semibold tracking-tight">{t('dash.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('dash.subtitle')}</p>
         </div>
-        <RangeSelect
-          value={range}
-          onChange={setRange}
-          maxFreeDays={FREE_ANALYSIS_DAYS}
-          onLockedPick={onUpgrade}
-        />
+        <RangeSelect value={range} onChange={setRange} />
       </header>
 
       {needsBackup && (
@@ -207,21 +201,7 @@ export default function Dashboard({ onNewEntry, onEditEntry, onUpgrade }: Dashbo
         <AttackList attacks={recent} onSelect={onEditEntry} emptyLabel={t('dash.noEntries')} />
       </section>
 
-      {!pro.active && (
-        <button
-          type="button"
-          onClick={onUpgrade}
-          className="flex w-full items-center gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 text-left transition-colors hover:bg-primary/10"
-        >
-          <div className="space-y-0.5">
-            <p className="text-sm font-medium">{t('pro.title')}</p>
-            <p className="text-sm text-muted-foreground">{t('pro.subtitle')}</p>
-          </div>
-          <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-primary" />
-        </button>
-      )}
-
-      {/* Kept small on purpose – a hint, not a second paywall. */}
+      {/* Kept small on purpose – a hint, not a paywall. */}
       <a
         href={KOFI_URL}
         target="_blank"
@@ -229,8 +209,8 @@ export default function Dashboard({ onNewEntry, onEditEntry, onUpgrade }: Dashbo
         className="flex items-center gap-2.5 rounded-xl border bg-muted/30 px-3.5 py-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
       >
         <Coffee className="h-3.5 w-3.5 shrink-0" />
-        <span className="min-w-0">{t('pro.donateBanner')}</span>
-        <span className="ml-auto shrink-0 font-medium text-primary">{t('pro.donateShort')}</span>
+        <span className="min-w-0">{t('donate.banner')}</span>
+        <span className="ml-auto shrink-0 font-medium text-primary">{t('donate.short')}</span>
       </a>
     </div>
   );
