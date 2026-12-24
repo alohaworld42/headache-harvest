@@ -2,17 +2,15 @@ import React, {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
-  useRef,
   useState,
+  useEffect,
 } from 'react';
 import { toast } from 'sonner';
 import { de as deLocale, enUS } from 'date-fns/locale';
 import type { Locale } from 'date-fns';
 import { LOCATIONS, RELIEF, SYMPTOMS, TRIGGERS, resolveLabel } from '@/lib/catalog';
 import { detectLanguage, translate, type Lang, type TranslationKey } from '@/lib/i18n';
-import { createTrial, proStatus, verifyToken, type ProStatus } from '@/lib/pro';
 import {
   emptyData,
   loadData,
@@ -21,7 +19,7 @@ import {
   normalizeAttack,
   saveData,
 } from '@/lib/storage';
-import type { AppData, Attack, License, Settings } from '@/lib/types';
+import type { AppData, Attack, Settings } from '@/lib/types';
 
 type AttackDraft = Omit<Attack, 'id' | 'createdAt' | 'updatedAt'> & { id?: string };
 
@@ -31,7 +29,6 @@ interface AppStore {
   settings: Settings;
   lang: Lang;
   locale: Locale;
-  pro: ProStatus;
   t: (key: TranslationKey, ...args: (string | number)[]) => string;
   labelFor: (kind: 'trigger' | 'symptom' | 'location' | 'relief', id: string) => string;
   saveAttack: (draft: AttackDraft) => Attack;
@@ -39,9 +36,6 @@ interface AppStore {
   importAttacks: (attacks: Attack[], settings?: Partial<Settings>) => number;
   clearAttacks: () => void;
   updateSettings: (patch: Partial<Settings>) => void;
-  startTrial: () => void;
-  applyLicense: (license: License) => void;
-  removeLicense: () => void;
 }
 
 const AppStoreContext = createContext<AppStore | null>(null);
@@ -65,8 +59,6 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     }
     return loaded;
   });
-  const licenseChecked = useRef(false);
-
   const persist = useCallback((updater: (current: AppData) => AppData) => {
     setData((current) => {
       const next = updater(current);
@@ -91,23 +83,6 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = data.settings.language;
   }, [data.settings.language]);
-
-  // Re-check a stored licence once per session so revoked keys eventually stop working.
-  useEffect(() => {
-    if (licenseChecked.current) return;
-    licenseChecked.current = true;
-    const token = data.license?.token;
-    if (!token) return;
-    void verifyToken(token).then((result) => {
-      if (result.status === 'valid') {
-        persist((current) => ({ ...current, license: result.license }));
-      } else if (result.status === 'invalid') {
-        persist((current) => ({ ...current, license: undefined }));
-      }
-      // 'unreachable' keeps the licence; the verifiedAt grace period covers
-      // revocation eventually, and an offline user stays a paying user.
-    });
-  }, [data.license?.token, persist]);
 
   const lang = data.settings.language;
 
@@ -183,21 +158,6 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [persist],
   );
 
-  const startTrial = useCallback(() => {
-    persist((current) => (current.trial ? current : { ...current, trial: createTrial() }));
-  }, [persist]);
-
-  const applyLicense = useCallback(
-    (license: License) => {
-      persist((current) => ({ ...current, license }));
-    },
-    [persist],
-  );
-
-  const removeLicense = useCallback(() => {
-    persist((current) => ({ ...current, license: undefined }));
-  }, [persist]);
-
   const value = useMemo<AppStore>(
     () => ({
       data,
@@ -205,7 +165,6 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       settings: data.settings,
       lang,
       locale: lang === 'de' ? deLocale : enUS,
-      pro: proStatus(data),
       t,
       labelFor,
       saveAttack,
@@ -213,24 +172,8 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
       importAttacks,
       clearAttacks,
       updateSettings,
-      startTrial,
-      applyLicense,
-      removeLicense,
     }),
-    [
-      data,
-      lang,
-      t,
-      labelFor,
-      saveAttack,
-      deleteAttack,
-      importAttacks,
-      clearAttacks,
-      updateSettings,
-      startTrial,
-      applyLicense,
-      removeLicense,
-    ],
+    [data, lang, t, labelFor, saveAttack, deleteAttack, importAttacks, clearAttacks, updateSettings],
   );
 
   return <AppStoreContext.Provider value={value}>{children}</AppStoreContext.Provider>;

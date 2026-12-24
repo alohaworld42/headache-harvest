@@ -3,7 +3,6 @@ import { format, startOfWeek, subDays } from 'date-fns';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { InsightCard } from '@/components/common/InsightCard';
 import { RangeSelect, rangeDays, type RangeValue } from '@/components/common/RangeSelect';
-import { ProGate } from '@/components/pro/ProGate';
 import {
   ISO,
   buildInsights,
@@ -16,7 +15,6 @@ import {
   weekdayDistribution,
 } from '@/lib/analytics';
 import { MEDICATION_CLASSES, label as catalogLabel } from '@/lib/catalog';
-import { FREE_ANALYSIS_DAYS } from '@/lib/pro';
 import { useApp } from '@/store/app-store';
 
 const CHART_TOOLTIP = {
@@ -39,7 +37,7 @@ function Panel({ title, children, hint }: { title: string; hint?: string; childr
   );
 }
 
-export default function InsightsPage({ onUpgrade }: { onUpgrade: () => void }) {
+export default function InsightsPage() {
   const { t, attacks, lang, locale, labelFor } = useApp();
   const [range, setRange] = useState<RangeValue>('90');
 
@@ -75,12 +73,7 @@ export default function InsightsPage({ onUpgrade }: { onUpgrade: () => void }) {
           <h1 className="text-2xl font-semibold tracking-tight">{t('insights.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('insights.subtitle')}</p>
         </div>
-        <RangeSelect
-          value={range}
-          onChange={setRange}
-          maxFreeDays={FREE_ANALYSIS_DAYS}
-          onLockedPick={onUpgrade}
-        />
+        <RangeSelect value={range} onChange={setRange} />
       </header>
 
       {!scoped.length ? (
@@ -121,39 +114,35 @@ export default function InsightsPage({ onUpgrade }: { onUpgrade: () => void }) {
 
             {triggers.length > 0 && (
               <div className="mt-5">
-                <ProGate onUpgrade={onUpgrade}>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="border-b text-left text-xs text-muted-foreground">
-                          <th className="py-2 pr-3 font-medium">{t('insights.trigger')}</th>
-                          <th className="py-2 pr-3 text-right font-medium">{t('insights.attacks')}</th>
-                          <th className="py-2 pr-3 text-right font-medium">{t('insights.avgIntensity')}</th>
-                          <th className="py-2 text-right font-medium">{t('insights.effectDelta')}</th>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b text-left text-xs text-muted-foreground">
+                        <th className="py-2 pr-3 font-medium">{t('insights.trigger')}</th>
+                        <th className="py-2 pr-3 text-right font-medium">{t('insights.attacks')}</th>
+                        <th className="py-2 pr-3 text-right font-medium">{t('insights.avgIntensity')}</th>
+                        <th className="py-2 text-right font-medium">{t('insights.effectDelta')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {triggers.map((trigger) => (
+                        <tr key={trigger.id} className="border-b last:border-0">
+                          <td className="py-2 pr-3">{labelFor('trigger', trigger.id)}</td>
+                          <td className="py-2 pr-3 text-right tabular">{trigger.count}</td>
+                          <td className="py-2 pr-3 text-right tabular">{trigger.avgIntensity.toFixed(1)}</td>
+                          <td
+                            className={`py-2 text-right tabular ${
+                              trigger.intensityDelta > 0.5 ? 'text-destructive' : 'text-muted-foreground'
+                            }`}
+                          >
+                            {trigger.intensityDelta > 0 ? '+' : ''}
+                            {trigger.intensityDelta.toFixed(1)}
+                          </td>
                         </tr>
-                      </thead>
-                      <tbody>
-                        {triggers.map((trigger) => (
-                          <tr key={trigger.id} className="border-b last:border-0">
-                            <td className="py-2 pr-3">{labelFor('trigger', trigger.id)}</td>
-                            <td className="py-2 pr-3 text-right tabular">{trigger.count}</td>
-                            <td className="py-2 pr-3 text-right tabular">
-                              {trigger.avgIntensity.toFixed(1)}
-                            </td>
-                            <td
-                              className={`py-2 text-right tabular ${
-                                trigger.intensityDelta > 0.5 ? 'text-destructive' : 'text-muted-foreground'
-                              }`}
-                            >
-                              {trigger.intensityDelta > 0 ? '+' : ''}
-                              {trigger.intensityDelta.toFixed(1)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </ProGate>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </Panel>
@@ -231,80 +220,73 @@ export default function InsightsPage({ onUpgrade }: { onUpgrade: () => void }) {
             </div>
           </Panel>
 
-          <ProGate onUpgrade={onUpgrade}>
-            <Panel title={t('insights.medication')}>
-              {meds.length ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b text-left text-xs text-muted-foreground">
-                        <th className="py-2 pr-3 font-medium">{t('entry.medName')}</th>
-                        <th className="py-2 pr-3 font-medium">{t('entry.medClass')}</th>
-                        <th className="py-2 pr-3 text-right font-medium">{t('insights.intakes')}</th>
-                        <th className="py-2 text-right font-medium">{t('insights.successRate')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {meds.map((med) => {
-                        const cls = MEDICATION_CLASSES.find((item) => item.id === med.medClass);
-                        return (
-                          <tr key={med.name} className="border-b last:border-0">
-                            <td className="py-2 pr-3">{med.name}</td>
-                            <td className="py-2 pr-3 text-muted-foreground">
-                              {cls ? catalogLabel(cls, lang) : med.medClass}
-                            </td>
-                            <td className="py-2 pr-3 text-right tabular">{med.intakes}</td>
-                            <td className="py-2 text-right tabular">
-                              {med.fullRelief + med.partialRelief + med.noRelief
-                                ? `${Math.round(med.successRate * 100)}%`
-                                : '–'}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p className="py-2 text-sm text-muted-foreground">{t('insights.noData')}</p>
-              )}
-            </Panel>
-          </ProGate>
+          <Panel title={t('insights.medication')}>
+            {meds.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-left text-xs text-muted-foreground">
+                      <th className="py-2 pr-3 font-medium">{t('entry.medName')}</th>
+                      <th className="py-2 pr-3 font-medium">{t('entry.medClass')}</th>
+                      <th className="py-2 pr-3 text-right font-medium">{t('insights.intakes')}</th>
+                      <th className="py-2 text-right font-medium">{t('insights.successRate')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {meds.map((med) => {
+                      const cls = MEDICATION_CLASSES.find((item) => item.id === med.medClass);
+                      return (
+                        <tr key={med.name} className="border-b last:border-0">
+                          <td className="py-2 pr-3">{med.name}</td>
+                          <td className="py-2 pr-3 text-muted-foreground">
+                            {cls ? catalogLabel(cls, lang) : med.medClass}
+                          </td>
+                          <td className="py-2 pr-3 text-right tabular">{med.intakes}</td>
+                          <td className="py-2 text-right tabular">
+                            {med.fullRelief + med.partialRelief + med.noRelief
+                              ? `${Math.round(med.successRate * 100)}%`
+                              : '–'}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="py-2 text-sm text-muted-foreground">{t('insights.noData')}</p>
+            )}
+          </Panel>
 
-          <ProGate onUpgrade={onUpgrade}>
-            <Panel title={t('insights.moh')} hint={t('insights.mohHint')}>
-              {moh.length ? (
-                <div className="space-y-2">
-                  {moh.map((month) => (
-                    <div
-                      key={month.key}
-                      className="flex items-center gap-3 rounded-xl border px-3 py-2 text-sm"
-                    >
-                      <span className="w-20 shrink-0 tabular text-muted-foreground">{month.key}</span>
-                      <span className="flex-1">
-                        <span className="text-xs text-muted-foreground">{t('insights.mohDaysLow')}: </span>
-                        <span className="tabular font-medium">{month.lowThresholdDays}</span>
-                        <span className="mx-2 text-muted-foreground">·</span>
-                        <span className="text-xs text-muted-foreground">{t('insights.mohDaysHigh')}: </span>
-                        <span className="tabular font-medium">{month.highThresholdDays}</span>
-                      </span>
-                      <span
-                        className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                          month.level === 'risk'
-                            ? 'bg-destructive'
-                            : month.level === 'watch'
-                              ? 'bg-amber-500'
-                              : 'bg-primary'
-                        }`}
-                      />
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="py-2 text-sm text-muted-foreground">{t('insights.noData')}</p>
-              )}
-            </Panel>
-          </ProGate>
+          <Panel title={t('insights.moh')} hint={t('insights.mohHint')}>
+            {moh.length ? (
+              <div className="space-y-2">
+                {moh.map((month) => (
+                  <div key={month.key} className="flex items-center gap-3 rounded-xl border px-3 py-2 text-sm">
+                    <span className="w-20 shrink-0 tabular text-muted-foreground">{month.key}</span>
+                    <span className="flex-1">
+                      <span className="text-xs text-muted-foreground">{t('insights.mohDaysLow')}: </span>
+                      <span className="tabular font-medium">{month.lowThresholdDays}</span>
+                      <span className="mx-2 text-muted-foreground">·</span>
+                      <span className="text-xs text-muted-foreground">{t('insights.mohDaysHigh')}: </span>
+                      <span className="tabular font-medium">{month.highThresholdDays}</span>
+                    </span>
+                    <span
+                      className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                        month.level === 'risk'
+                          ? 'bg-destructive'
+                          : month.level === 'watch'
+                            ? 'bg-amber-500'
+                            : 'bg-primary'
+                      }`}
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="py-2 text-sm text-muted-foreground">{t('insights.noData')}</p>
+            )}
+          </Panel>
         </>
       )}
     </div>

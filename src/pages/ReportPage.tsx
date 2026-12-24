@@ -3,7 +3,6 @@ import { format, parseISO, subDays } from 'date-fns';
 import { Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { RangeSelect, rangeDays, type RangeValue } from '@/components/common/RangeSelect';
-import { ProGate } from '@/components/pro/ProGate';
 import {
   ISO,
   filterRange,
@@ -16,8 +15,8 @@ import {
 import { HEADACHE_TYPES, PAIN_QUALITIES, resolveLabel, label as catalogLabel } from '@/lib/catalog';
 import { useApp } from '@/store/app-store';
 
-export default function ReportPage({ onUpgrade }: { onUpgrade: () => void }) {
-  const { t, attacks, settings, lang, locale, labelFor, pro } = useApp();
+export default function ReportPage() {
+  const { t, attacks, settings, lang, locale, labelFor } = useApp();
   const [range, setRange] = useState<RangeValue>('90');
 
   const days = rangeDays(range);
@@ -55,23 +54,14 @@ export default function ReportPage({ onUpgrade }: { onUpgrade: () => void }) {
         </div>
         <div className="flex items-center gap-2">
           <RangeSelect value={range} onChange={setRange} />
-          {/* The report needs a purchase, not just the trial. Without it nothing
-              is rendered, so printing would produce a blank page. */}
-          <Button
-            size="sm"
-            className="gap-1.5"
-            onClick={() => (pro.paid ? window.print() : onUpgrade())}
-          >
+          <Button size="sm" className="gap-1.5" onClick={() => window.print()}>
             <Printer className="h-4 w-4" />
-            <span className="hidden sm:inline">
-              {pro.paid ? t('action.print') : t('pro.buyNow')}
-            </span>
+            <span className="hidden sm:inline">{t('action.print')}</span>
           </Button>
         </div>
       </header>
 
-      <ProGate onUpgrade={onUpgrade} require="paid">
-        <article className="surface print-page space-y-6 p-6 sm:p-8">
+      <article className="surface print-page space-y-6 p-6 sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b pb-4">
             <div>
               <h2 className="text-xl font-semibold tracking-tight">{t('report.title')}</h2>
@@ -268,8 +258,7 @@ export default function ReportPage({ onUpgrade }: { onUpgrade: () => void }) {
             <strong className="font-medium">{t('report.disclaimerTitle')}: </strong>
             {t('report.disclaimer')}
           </section>
-        </article>
-      </ProGate>
+      </article>
     </div>
   );
 }

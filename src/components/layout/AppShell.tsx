@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Activity, BarChart3, CalendarDays, Coffee, FileText, Moon, Plus, Settings, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { KOFI_URL } from '@/lib/pro';
+import { KOFI_URL } from '@/lib/donate';
 import { cn } from '@/lib/utils';
 import { useApp } from '@/store/app-store';
 import type { TranslationKey } from '@/lib/i18n';
@@ -64,7 +64,7 @@ interface AppShellProps {
 }
 
 export function AppShell({ children, onNewEntry }: AppShellProps) {
-  const { t, pro } = useApp();
+  const { t } = useApp();
   const location = useLocation();
 
   return (
@@ -74,11 +74,6 @@ export function AppShell({ children, onNewEntry }: AppShellProps) {
           <Link to="/" className="flex items-center gap-2.5">
             <BrandMark />
             <span className="text-[15px] font-semibold tracking-tight">{t('app.name')}</span>
-            {pro.active && (
-              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
-                {t('pro.badge')}
-              </span>
-            )}
           </Link>
 
           <nav className="ml-4 hidden items-center gap-1 md:flex">
@@ -109,7 +104,7 @@ export function AppShell({ children, onNewEntry }: AppShellProps) {
               size="icon"
               className="text-muted-foreground hover:text-foreground"
             >
-              <a href={KOFI_URL} target="_blank" rel="noopener noreferrer" aria-label={t('pro.donate')} title={t('pro.donate')}>
+              <a href={KOFI_URL} target="_blank" rel="noopener noreferrer" aria-label={t('donate.title')} title={t('donate.title')}>
                 <Coffee className="h-[1.05rem] w-[1.05rem]" />
               </a>
             </Button>

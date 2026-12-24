@@ -20,41 +20,22 @@ export function rangeDays(value: RangeValue): number {
 interface RangeSelectProps {
   value: RangeValue;
   onChange: (value: RangeValue) => void;
-  /** Options beyond this many days require Pro. */
-  maxFreeDays?: number;
-  onLockedPick?: () => void;
 }
 
-export function RangeSelect({ value, onChange, maxFreeDays, onLockedPick }: RangeSelectProps) {
-  const { t, pro } = useApp();
+export function RangeSelect({ value, onChange }: RangeSelectProps) {
+  const { t } = useApp();
 
   return (
-    <Select
-      value={value}
-      onValueChange={(next) => {
-        const days = rangeDays(next as RangeValue);
-        if (!pro.active && maxFreeDays != null && days > maxFreeDays) {
-          onLockedPick?.();
-          return;
-        }
-        onChange(next as RangeValue);
-      }}
-    >
+    <Select value={value} onValueChange={(next) => onChange(next as RangeValue)}>
       <SelectTrigger className="h-9 w-[170px]" aria-label={t('range.label')}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {RANGE_OPTIONS.map((option) => {
-          const locked = !pro.active && maxFreeDays != null && option.days > maxFreeDays;
-          return (
-            <SelectItem key={option.value} value={option.value}>
-              <span className="flex items-center gap-2">
-                {t(option.label)}
-                {locked && <span className="text-[10px] font-medium text-primary">{t('pro.badge')}</span>}
-              </span>
-            </SelectItem>
-          );
-        })}
+        {RANGE_OPTIONS.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {t(option.label)}
+          </SelectItem>
+        ))}
       </SelectContent>
     </Select>
   );

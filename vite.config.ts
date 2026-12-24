@@ -30,8 +30,7 @@ export default defineConfig({
     {
       // Generated rather than checked into public/ so the domain lives in exactly one
       // place. Only pages worth landing on are listed — the calendar, insights, report
-      // and settings views hold no server-rendered content, and /pro/success is reached
-      // from Stripe, not from a search result.
+      // and settings views hold no server-rendered content worth indexing separately.
       name: 'site-url-robots-sitemap',
       apply: 'build',
       generateBundle() {

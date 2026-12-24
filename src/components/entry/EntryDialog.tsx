@@ -51,7 +51,6 @@ export interface EntryDialogProps {
   attack?: Attack;
   /** Pre-selected date for new entries (yyyy-MM-dd). */
   defaultDate?: string;
-  onUpgrade: () => void;
 }
 
 interface DraftState {
@@ -147,8 +146,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function EntryDialog({ open, onOpenChange, attack, defaultDate, onUpgrade }: EntryDialogProps) {
-  const { t, lang, settings, saveAttack, deleteAttack, updateSettings, pro } = useApp();
+export function EntryDialog({ open, onOpenChange, attack, defaultDate }: EntryDialogProps) {
+  const { t, lang, settings, saveAttack, deleteAttack, updateSettings } = useApp();
   const today = new Date().toISOString().slice(0, 10);
   const [draft, setDraft] = useState<DraftState>(() => toDraft(attack, defaultDate ?? today));
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -207,7 +206,6 @@ export function EntryDialog({ open, onOpenChange, attack, defaultDate, onUpgrade
   };
 
   const handleCustom = (kind: 'trigger' | 'symptom', value: string) => {
-    if (!pro.active) return;
     if (kind === 'trigger') {
       if (settings.customTriggers.includes(value)) return;
       updateSettings({ customTriggers: [...settings.customTriggers, value] });
@@ -231,7 +229,7 @@ export function EntryDialog({ open, onOpenChange, attack, defaultDate, onUpgrade
         (name) =>
           !medicationSuggestions.some((suggestion) => suggestion.toLowerCase() === name.toLowerCase()),
       );
-    if (unknownMeds.length && pro.active) {
+    if (unknownMeds.length) {
       updateSettings({ customMedications: [...settings.customMedications, ...unknownMeds] });
     }
 
@@ -437,7 +435,7 @@ export function EntryDialog({ open, onOpenChange, attack, defaultDate, onUpgrade
                 onChange={(next) => set('symptoms', next)}
                 collapseAfter={10}
                 moreLabel={t('action.more')}
-                allowCustom={pro.active}
+                allowCustom
                 customPlaceholder={t('entry.customPlaceholder')}
                 addLabel={t('entry.add')}
                 onAddCustom={(value) => handleCustom('symptom', value)}
@@ -451,20 +449,11 @@ export function EntryDialog({ open, onOpenChange, attack, defaultDate, onUpgrade
                 onChange={(next) => set('triggers', next)}
                 collapseAfter={12}
                 moreLabel={t('action.more')}
-                allowCustom={pro.active}
+                allowCustom
                 customPlaceholder={t('entry.customPlaceholder')}
                 addLabel={t('entry.add')}
                 onAddCustom={(value) => handleCustom('trigger', value)}
               />
-              {!pro.active && (
-                <button
-                  type="button"
-                  onClick={onUpgrade}
-                  className="text-xs text-primary underline-offset-2 hover:underline"
-                >
-                  {t('pro.feature.custom')} →
-                </button>
-              )}
             </Section>
 
             <Section title={t('entry.medications')}>

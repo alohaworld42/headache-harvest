@@ -22,7 +22,7 @@ Als Hauptgründe für die schwachen Noten nennt der Test zwei Punkte:
 
 | App | Modell | Stärke | Schwäche |
 | --- | --- | --- | --- |
-| **Migraine Buddy** | kostenlos, Premium 12,99 $/Monat bzw. 89,99 $/Jahr | Größte Nutzerbasis, sehr detaillierte Erfassung, klinische Exporte | Teuer; teilt aggregierte Nutzerdaten mit Pharma- und Forschungspartnern; Konto erforderlich |
+| **Migraine Buddy** | kostenlos, Premium 12,99 $/Monat bzw. 89,99 $/Jahr | Größte Nutzerbasis, sehr detaillierte Erfassung, klinische Exporte | Premium-Funktionen kostenpflichtig; teilt aggregierte Nutzerdaten mit Pharma- und Forschungspartnern; Konto erforderlich |
 | **M-sense Migräne** | Freemium | Testsieger-Niveau, gute Analyse, Entspannungsübungen | Therapiemodule kostenpflichtig |
 | **Die Migräne App** (Schmerzklinik Kiel) | kostenlos | Umfangreiches Fachwissen, Entspannung gratis | Dokumentation weniger tief |
 | **sinCephalea** | DiGA, **auf Kassenrezept** (PZN 18358966) | Kosten trägt die gesetzliche Krankenkasse | Kein Tagebuch im engeren Sinn, sondern Ernährungsintervention über Blutzucker |
@@ -38,9 +38,11 @@ ausschließlich lokal, hat kein Konto, keinen Tracker und lädt nicht einmal Web
 nach. Das ist bei Gesundheitsdaten nach Art. 9 DSGVO ein echtes und schwer kopierbares
 Verkaufsargument — und war im Warentest ein eigenes Prüfkriterium.
 
-**Klarer Vorsprung — Preis.** Migraine Buddy verlangt 89,99 $ pro Jahr. Ein Einmalkauf im
-Bereich von 15–20 € ist dagegen leicht zu entscheiden und passt zum Betriebsmodell ohne
-laufende Serverkosten.
+**Klarer Vorsprung — Preis.** Schmerzverlauf ist vollständig kostenlos, finanziert über
+freiwillige Spenden statt Abo. Migraine Buddy verlangt für die vergleichbaren Funktionen
+89,99 $ pro Jahr, M-sense sperrt Therapiemodule hinter einem Freemium-Abo. Kein
+Preisschwellen-Vergleich nötig, keine Abwägung — das senkt die Einstiegshürde gegenüber
+jedem Konkurrenzmodell auf null, und passt zum Betriebsmodell ohne laufende Serverkosten.
 
 **Gleichauf.** Erfassungstiefe, Auslöser-Analyse, Arztbericht. Die Warnung vor
 Medikamenten-Übergebrauch nach ICHD-3 haben längst nicht alle Wettbewerber — das war ein
@@ -56,7 +58,7 @@ eigenes Testkriterium.
 **Lücken, noch offen.**
 - *Validierte Fragebögen*: MIDAS und HIT-6 sind Teil des DMKG-Kopfschmerzfragebogens und
   das, was Neurolog:innen als Verlaufsmaß erwarten. Wäre das stärkste Einzel-Feature für
-  den Arztbericht und ein gutes Pro-Argument.
+  den Arztbericht.
 - *Wissensteil*: „Information über Kopfschmerzen" ist ein Warentest-Kriterium, das die App
   aktuell mit null Punkten verlässt.
 - *Wirksamkeitsnachweis*: ohne Studie nicht erreichbar — als Einzelprodukt realistisch
@@ -81,12 +83,14 @@ stattdessen die Dosis in mg erfasst, was für die Übergebrauchs-Erkennung ausre
 
 ## Empfohlene Positionierung
 
-> Das Kopfschmerz-Tagebuch, das deine Daten nicht anfasst. Einmal zahlen, keine
+> Das Kopfschmerz-Tagebuch, das deine Daten nicht anfasst. Kostenlos, keine
 > Cloud, kein Konto — und ein Arztbericht, der dem DMKG-Kalender folgt.
 
 Zielgruppe sind datenschutzsensible Betroffene im deutschsprachigen Raum, die von
-Abo-Apps abgeschreckt sind. Das ist eine Nische, aber eine, in der die Konkurrenz
-strukturell nicht folgen kann, ohne ihr Geschäftsmodell aufzugeben.
+Abo-Apps und Datensammeln abgeschreckt sind. Das ist eine Nische, aber eine, in der die
+Konkurrenz strukturell nicht folgen kann, ohne ihr Geschäftsmodell aufzugeben: Migraine
+Buddy lebt vom Abo und vom Datenweiterverkauf, M-sense vom Freemium-Upsell.
+Schmerzverlauf braucht beides nicht, weil der Betrieb praktisch nichts kostet.
 
 ## Quellen
 
