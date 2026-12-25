@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Activity, BarChart3, CalendarDays, Coffee, FileText, Moon, Plus, Settings, Sun } from 'lucide-react';
+import { InstallPrompt } from '@/components/InstallPrompt';
 import { Button } from '@/components/ui/button';
 import { KOFI_URL } from '@/lib/donate';
 import { cn } from '@/lib/utils';
@@ -64,7 +65,7 @@ interface AppShellProps {
 }
 
 export function AppShell({ children, onNewEntry }: AppShellProps) {
-  const { t } = useApp();
+  const { t, settings } = useApp();
   const location = useLocation();
 
   return (
@@ -118,7 +119,11 @@ export function AppShell({ children, onNewEntry }: AppShellProps) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-6 md:pb-12">{children}</main>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-6 md:pb-12">
+        {settings.onboardingDone && location.pathname === '/' && <InstallPrompt />}
+        {location.pathname === '/settings' && <InstallPrompt settingsPage />}
+        {children}
+      </main>
 
       <footer className="mx-auto w-full max-w-5xl px-4 pb-24 pt-4 text-xs text-muted-foreground md:pb-8 print-hidden">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t pt-4">

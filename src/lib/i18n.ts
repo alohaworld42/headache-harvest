@@ -1,6 +1,13 @@
 export type Lang = 'de' | 'en';
 
 const de = {
+  'install.title': 'Als App installieren',
+  'install.body': 'Lege Schmerzverlauf auf deinen Startbildschirm, um die App direkt zu öffnen.',
+  'install.button': 'Hinzufügen',
+  'install.later': 'Später',
+  'install.iosTitle': 'Zum Home-Bildschirm hinzufügen',
+  'install.iosBody': 'Öffne diese Seite in Safari. Tippe auf „Teilen“ und dann auf „Zum Home-Bildschirm“.',
+  'install.manualBody': 'Öffne das Browser-Menü und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“, falls angeboten.',
   'app.name': 'Schmerzverlauf',
   'app.tagline': 'Das Schmerztagebuch, das Muster findet.',
   'nav.dashboard': 'Übersicht',
@@ -268,6 +275,13 @@ const de = {
 export type TranslationKey = keyof typeof de;
 
 const en: Record<TranslationKey, string> = {
+  'install.title': 'Install as an app',
+  'install.body': 'Add Schmerzverlauf to your home screen to open the app directly.',
+  'install.button': 'Add',
+  'install.later': 'Later',
+  'install.iosTitle': 'Add to home screen',
+  'install.iosBody': 'Open this page in Safari. Tap Share, then Add to Home Screen.',
+  'install.manualBody': 'Open the browser menu and choose Install app or Add to Home Screen if offered.',
   'app.name': 'Schmerzverlauf',
   'app.tagline': 'The pain diary that finds the pattern.',
   'nav.dashboard': 'Overview',
