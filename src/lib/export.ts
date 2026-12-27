@@ -15,8 +15,10 @@ export function downloadFile(content: string, filename: string, mime: string): v
 }
 
 function csvCell(value: unknown, delimiter: string): string {
-  const text = value == null ? '' : String(value);
-  if (text.includes(delimiter) || text.includes('"') || text.includes('\n')) {
+  const raw = value == null ? '' : String(value);
+  // Treat spreadsheet formula prefixes as literal text, including leading whitespace.
+  const text = /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/u.test(raw) ? "'" + raw : raw;
+  if (text.includes(delimiter) || text.includes('"') || /[\r\n]/u.test(text)) {
     return `"${text.replace(/"/g, '""')}"`;
   }
   return text;
