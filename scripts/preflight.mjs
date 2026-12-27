@@ -2,9 +2,9 @@
 /**
  * Checks a deployed instance before sharing the link.
  *
- * The failure modes here are all quiet ones: an imprint still full of
- * placeholders, deployment protection left on so nobody can even open the
- * app. None of them show up by clicking around casually. This asks the
+ * The failure modes here are all quiet ones, such as deployment protection
+ * left on so nobody can even open the app. They don't show up by clicking
+ * around casually. This asks the
  * deployment itself.
  *
  *   node scripts/preflight.mjs https://schmerzverlauf.de
@@ -72,27 +72,6 @@ if (deep.ok && /<div id="root"/.test(deep.text)) {
   pass('SPA rewrite', '/settings serves the app on a direct hit');
 } else {
   fail('SPA rewrite', `/settings returned ${deep.status} on a direct hit`);
-}
-
-// --- Legal pages --------------------------------------------------------------
-// The placeholders are baked into the bundle at build time, so this catches a
-// deployment whose VITE_LEGAL_* variables were set after the last build.
-const legal = await get('/legal/imprint');
-const bundleMatch = root.text.match(/\/assets\/index-[A-Za-z0-9_-]+\.js/);
-const bundle = bundleMatch ? await get(bundleMatch[0]) : null;
-const haystack = `${legal.text}${bundle?.text ?? ''}`;
-
-if (!legal.ok) {
-  fail('Imprint reachable', `/legal/imprint returned ${legal.status}`);
-} else if (/Betreiber:in eintragen|Anschrift eintragen|E-Mail eintragen/.test(haystack)) {
-  fail(
-    'Imprint filled in',
-    'still contains placeholders — set VITE_LEGAL_* and redeploy (they are baked in at build time)',
-  );
-} else if (!bundle) {
-  warn('Imprint filled in', 'could not locate the bundle to check');
-} else {
-  pass('Imprint filled in', 'no placeholders in the deployed bundle');
 }
 
 // --- Security headers ---------------------------------------------------------

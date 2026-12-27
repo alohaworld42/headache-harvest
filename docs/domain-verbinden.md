@@ -76,29 +76,19 @@ dig +short schmerzverlauf.de
 dig +short www.schmerzverlauf.de
 ```
 
-## 3. Legal-Variablen setzen und neu deployen
-
-*Vercel → Settings → Environment Variables*, für **Production**:
-`VITE_LEGAL_NAME`, `VITE_LEGAL_ADDRESS`, `VITE_LEGAL_EMAIL` (optional
-`VITE_LEGAL_VAT_ID`, `VITE_KOFI_HANDLE`).
-
-Anschließend **einmal neu deployen**. Diese Variablen werden beim Build
-eingebacken; ohne Redeploy wirkt kein Nachtrag.
-
-## 4. Prüfen
+## 3. Prüfen
 
 ```bash
 npm run preflight -- https://schmerzverlauf.de
 ```
 
-Prüft die SPA-Rewrite auf einem Direktaufruf, dass keine Impressum-Platzhalter
-mehr im Bundle stecken, und die Security-Header.
+Prüft die SPA-Rewrite auf einem Direktaufruf und die Security-Header.
 
 Bricht das Skript mit Exit 2 ab, läuft es gegen die SSO-Wand — das heißt „konnte
 nicht prüfen", nicht „geprüft und kaputt". Gegen `schmerzverlauf.de` darf das
 nicht passieren; gegen eine `*.vercel.app`-Adresse ist es zu erwarten.
 
-Danach von Hand: `https://schmerzverlauf.de/legal/imprint` direkt aufrufen (nicht
+Danach von Hand: `https://schmerzverlauf.de/legal/privacy` direkt aufrufen (nicht
 über die Navigation) — lädt die Seite, greift der SPA-Rewrite. Und
 `https://www.schmerzverlauf.de` muss auf die Variante ohne `www` umleiten.
 

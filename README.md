@@ -91,11 +91,8 @@ Open-Graph-Tags, `robots.txt` und `sitemap.xml`. Für eine andere Adresse genüg
 
 ## Umgebungsvariablen
 
-Die App läuft ohne jede Konfiguration vollständig. Optional, für Impressum und
-Datenschutz (Build-Time, daher `VITE_`-Präfix): `VITE_LEGAL_NAME`,
-`VITE_LEGAL_ADDRESS`, `VITE_LEGAL_EMAIL`, `VITE_LEGAL_VAT_ID`. Ohne sie zeigen
-die Rechtsseiten einen Entwurfshinweis statt echter Angaben. Dazu optional
-`VITE_KOFI_HANDLE` (Standard `sunspotter`) für den Spendenlink.
+Die App läuft ohne jede Konfiguration vollständig. Optional: `VITE_KOFI_HANDLE`
+(Standard `sunspotter`) für den Spendenlink.
 
 ### Deployment prüfen
 
@@ -103,9 +100,8 @@ die Rechtsseiten einen Entwurfshinweis statt echter Angaben. Dazu optional
 npm run preflight -- https://deine-domain.de
 ```
 
-Prüft die laufende Instanz: Erreichbarkeit, SPA-Rewrite auf einem Direktaufruf,
-dass im ausgelieferten Bundle keine Impressum-Platzhalter mehr stecken, und die
-Security-Header. Nur lesend. Exit-Code ≠ 0 bei blockierenden Fehlern.
+Prüft die laufende Instanz: Erreichbarkeit, SPA-Rewrite auf einem Direktaufruf
+und die Security-Header. Nur lesend. Exit-Code ≠ 0 bei blockierenden Fehlern.
 
 Kurzfassung des aktuellen Stands, offener Punkte und getroffener
 Entscheidungen: [`docs/stand-und-naechste-schritte.md`](docs/stand-und-naechste-schritte.md).
@@ -118,11 +114,10 @@ DMKG-Kalenderstandards und der daraus abgeleiteten Positionierung liegt in
 
 ## Rechtliches
 
-Unter `/legal/imprint`, `/legal/privacy` und `/legal/terms` liegen vorbereitete Seiten
-(Impressum, Datenschutzerklärung, Nutzungsbedingungen). Sie ziehen die
-Betreiberangaben aus den `VITE_LEGAL_*`-Variablen. Die Texte sind selbst
-geschrieben, nicht juristisch geprüft – die Vorlagen ersetzen keine
-Rechtsberatung.
+Unter `/legal/privacy` und `/legal/terms` liegen Datenschutzerklärung und
+Nutzungsbedingungen. Die Texte sind selbst geschrieben, nicht juristisch geprüft.
+Ein Impressum gibt es auf Wunsch des Betreibers nicht; siehe offene Punkte in
+[`docs/stand-und-naechste-schritte.md`](docs/stand-und-naechste-schritte.md).
 
 Die App ist ein Selbstdokumentations-Werkzeug und kein Medizinprodukt: Sie stellt keine
 Diagnose und gibt keine Therapieempfehlung.

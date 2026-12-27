@@ -3,25 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useApp } from '@/store/app-store';
 
-export type LegalKind = 'privacy' | 'terms' | 'imprint';
-
-const operator = {
-  name: import.meta.env.VITE_LEGAL_NAME ?? '[Betreiber:in eintragen]',
-  address: import.meta.env.VITE_LEGAL_ADDRESS ?? '[Anschrift eintragen]',
-  email: import.meta.env.VITE_LEGAL_EMAIL ?? '[E-Mail eintragen]',
-  vatId: import.meta.env.VITE_LEGAL_VAT_ID ?? '',
-};
-
-/**
- * A German imprint with placeholder operator details is not merely incomplete,
- * it is a legal risk — and the placeholders are quiet enough to ship unnoticed.
- * Better to say so on the page than to find out by post.
- */
-const operatorMissing = !(
-  import.meta.env.VITE_LEGAL_NAME &&
-  import.meta.env.VITE_LEGAL_ADDRESS &&
-  import.meta.env.VITE_LEGAL_EMAIL
-);
+export type LegalKind = 'privacy' | 'terms';
 
 interface Block {
   heading: string;
@@ -38,10 +20,6 @@ const CONTENT: Record<LegalKind, Record<'de' | 'en', { title: string; blocks: Bl
           paragraphs: [
             'Deine Schmerz-Einträge werden ausschließlich lokal im Speicher deines Browsers (localStorage) abgelegt. Sie werden nicht an einen Server übertragen, nicht ausgewertet und nicht weitergegeben. Es gibt kein Nutzerkonto.',
           ],
-        },
-        {
-          heading: 'Verantwortliche Stelle',
-          paragraphs: [`${operator.name}, ${operator.address}, ${operator.email}`],
         },
         {
           heading: 'Gesundheitsdaten',
@@ -83,10 +61,6 @@ const CONTENT: Record<LegalKind, Record<'de' | 'en', { title: string; blocks: Bl
           paragraphs: [
             'Your pain entries are stored exclusively in your browser’s local storage. They are never uploaded, analysed or shared. There is no user account.',
           ],
-        },
-        {
-          heading: 'Controller',
-          paragraphs: [`${operator.name}, ${operator.address}, ${operator.email}`],
         },
         {
           heading: 'Health data',
@@ -191,50 +165,6 @@ const CONTENT: Record<LegalKind, Record<'de' | 'en', { title: string; blocks: Bl
       ],
     },
   },
-  imprint: {
-    de: {
-      title: 'Impressum',
-      blocks: [
-        {
-          heading: 'Angaben gemäß § 5 ECG und § 25 MedienG',
-          paragraphs: [operator.name, operator.address, `E-Mail: ${operator.email}`],
-        },
-        {
-          heading: 'Verantwortlich für den Inhalt',
-          paragraphs: [`${operator.name}, Anschrift wie oben`],
-        },
-        ...(operator.vatId
-          ? [{ heading: 'Umsatzsteuer-Identifikationsnummer', paragraphs: [operator.vatId] }]
-          : []),
-        {
-          heading: 'Haftung für Inhalte',
-          paragraphs: [
-            'Als Diensteanbieter sind wir für eigene Inhalte auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich. Wir sind jedoch nicht verpflichtet, übermittelte oder gespeicherte fremde Informationen zu überwachen.',
-          ],
-        },
-      ],
-    },
-    en: {
-      title: 'Imprint',
-      blocks: [
-        {
-          heading: 'Information according to § 5 ECG and § 25 MedienG (Austria)',
-          paragraphs: [operator.name, operator.address, `E-mail: ${operator.email}`],
-        },
-        {
-          heading: 'Responsible for content',
-          paragraphs: [`${operator.name}, address as above`],
-        },
-        ...(operator.vatId ? [{ heading: 'VAT identification number', paragraphs: [operator.vatId] }] : []),
-        {
-          heading: 'Liability for content',
-          paragraphs: [
-            'As a service provider we are responsible for our own content on these pages under general law. We are, however, not obliged to monitor transmitted or stored third-party information.',
-          ],
-        },
-      ],
-    },
-  },
 };
 
 export default function Legal({ kind }: { kind: LegalKind }) {
@@ -252,13 +182,6 @@ export default function Legal({ kind }: { kind: LegalKind }) {
       </Link>
 
       <h1 className="text-2xl font-semibold tracking-tight">{content.title}</h1>
-
-      {operatorMissing && (
-        <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm">
-          <p className="font-medium">{t('legal.draftTitle')}</p>
-          <p className="mt-1 text-muted-foreground">{t('legal.draftBody')}</p>
-        </div>
-      )}
 
       <div className="space-y-6">
         {content.blocks.map((block) => (

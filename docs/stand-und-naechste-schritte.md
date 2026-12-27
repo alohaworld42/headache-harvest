@@ -10,8 +10,8 @@ gesamter Zeitraum in der Analyse) sind für alle Nutzer:innen frei.
 Was das konkret ändert:
 
 - `api/`, `scripts/setup-stripe.mjs`, `scripts/issue-license.mjs` sind weg.
-  `scripts/preflight.mjs` prüft nur noch Erreichbarkeit, SPA-Rewrite,
-  Impressum-Platzhalter und Security-Header.
+  `scripts/preflight.mjs` prüft nur noch Erreichbarkeit, SPA-Rewrite
+  und Security-Header.
 - `STRIPE_*`, `LICENSE_SECRET`, `APP_URL` als Umgebungsvariablen sind
   gegenstandslos — falls in Vercel gesetzt, können sie gelöscht werden, sie
   werden von nichts mehr gelesen.
@@ -20,18 +20,13 @@ Was das konkret ändert:
   (gegenstandslos ohne Kauf), ein Absatz zu Spenden über Ko-fi als
   eigenständigen Drittanbieter. Datenschutzerklärung: „Zahlungsabwicklung"
   durch „Spenden" ersetzt, keine Stripe-Datenverarbeitung mehr zu erklären.
-  Nebenbei korrigiert: die Rechtswahl stand noch auf deutschem Recht, obwohl
-  der Betreiber laut Impressum in Wien sitzt — jetzt österreichisches Recht.
 
 ## Offen
 
-1. Falls in Vercel noch `STRIPE_*`/`LICENSE_SECRET`/`APP_URL` gesetzt sind:
-   können gelöscht werden, schaden aber auch nicht, da nichts sie mehr liest.
-2. Die Terms-Neufassung ist von mir geschrieben, nicht von einer Juristin
-   geprüft — wie die bisherigen Rechtstexte auch. Vor echtem Publikum einmal
-   gegenlesen lassen, insbesondere die Spenden-Klausel.
-3. `npm run preflight -- https://schmerzverlauf.de` nach dem nächsten Deploy
-   laufen lassen, um zu bestätigen, dass die Domain weiterhin erreichbar ist.
+1. **Kein Impressum und kein benannter DSGVO-Verantwortlicher** (Vorgabe des
+   Betreibers: keine persönlichen Daten in der App). Rechtliches Risiko; vor
+   breiter Veröffentlichung klären, z. B. über einen Impressum-Dienst.
+2. Die Rechtstexte sind selbst geschrieben, nicht juristisch geprüft.
 
 ## Fallen
 
