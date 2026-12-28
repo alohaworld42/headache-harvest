@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { AttackList } from '@/components/common/AttackList';
 import { RangeSelect, rangeDays, type RangeValue } from '@/components/common/RangeSelect';
 import { StatTile } from '@/components/common/StatTile';
-import { ISO, formatDurationShort, mohByMonth, monthlySeries, streaks, summarize } from '@/lib/analytics';
+import { ISO, formatDurationShort, mohByMonth, monthlySeries, recordedAttackGap, summarize } from '@/lib/analytics';
 import { KOFI_URL } from '@/lib/donate';
 import { useApp } from '@/store/app-store';
 import type { Attack } from '@/lib/types';
@@ -45,7 +45,7 @@ export default function Dashboard({ onNewEntry, onEditEntry }: DashboardProps) {
   const from = format(subDays(new Date(), days - 1), ISO);
 
   const summary = useMemo(() => summarize(attacks, from, to), [attacks, from, to]);
-  const streak = useMemo(() => streaks(attacks), [attacks]);
+  const gap = recordedAttackGap(attacks);
   const series = useMemo(
     () => monthlySeries(attacks, from, to, locale),
     [attacks, from, to, locale],
@@ -133,10 +133,9 @@ export default function Dashboard({ onNewEntry, onEditEntry }: DashboardProps) {
           hint={t('dash.ofDays', summary.daysInRange)}
         />
         <StatTile
-          label={t('dash.freeStreak')}
-          value={`${streak.currentFreeDays}`}
-          hint={t('dash.days')}
-          accent={streak.currentFreeDays >= 7 ? 'positive' : 'default'}
+          label={t('dash.lastRecordedAttack')}
+          value={gap.daysSinceLastRecord ?? '–'}
+          hint={t(gap.daysSinceLastRecord === null ? 'dash.noPastAttack' : 'dash.recordingGapHint')}
         />
       </div>
 

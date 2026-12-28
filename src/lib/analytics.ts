@@ -269,28 +269,24 @@ export function triggerImpact(attacks: Attack[], minCount = 2): TriggerImpact[] 
   return result.sort((a, b) => b.count - a.count);
 }
 
-export interface Streaks {
-  currentFreeDays: number;
-  longestFreeDays: number;
+export interface RecordedAttackGap {
+  daysSinceLastRecord: number | null;
   lastAttackDate?: string;
 }
 
-export function streaks(attacks: Attack[]): Streaks {
-  if (!attacks.length) return { currentFreeDays: 0, longestFreeDays: 0 };
-  const days = [...new Set(attacks.map((attack) => attack.date))].sort();
-  const last = days[days.length - 1];
-  const currentFreeDays = Math.max(0, differenceInCalendarDays(new Date(), parseISO(last)));
-
-  let longest = 0;
-  for (let i = 1; i < days.length; i += 1) {
-    const gap = differenceInCalendarDays(parseISO(days[i]), parseISO(days[i - 1])) - 1;
-    if (gap > longest) longest = gap;
+/** A gap in recorded attack dates is not evidence that the person was pain-free. */
+export function recordedAttackGap(attacks: Attack[], now = new Date()): RecordedAttackGap {
+  const today = format(now, ISO);
+  let last: string | undefined;
+  for (const attack of attacks) {
+    const date = attack.date;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > today) continue;
+    const parsed = parseISO(date);
+    if (!Number.isFinite(parsed.getTime()) || format(parsed, ISO) !== date) continue;
+    if (!last || date > last) last = date;
   }
-  return {
-    currentFreeDays,
-    longestFreeDays: Math.max(longest, currentFreeDays),
-    lastAttackDate: last,
-  };
+  if (!last) return { daysSinceLastRecord: null };
+  return { daysSinceLastRecord: differenceInCalendarDays(now, parseISO(last)), lastAttackDate: last };
 }
 
 export interface CalendarCell {
@@ -359,8 +355,8 @@ const texts = {
     weekdayTitle: 'Wochentag-Muster',
     weekdayBody: (day: string, share: number) =>
       `${share > 0 ? `${Math.round(share * 100)} % ` : ''}deiner Attacken beginnen am ${day}.`,
-    streakTitle: 'Schmerzfreie Serie',
-    streakBody: (days: number) => `Du bist seit ${days} Tagen schmerzfrei.`,
+    gapTitle: 'Letzte erfasste Attacke',
+    gapBody: (days: number) => `Im Tagebuch liegt das letzte erfasste Attackendatum ${days} Tage zurück. Nicht erfasste Tage sind keine bestätigten schmerzfreien Tage.`,
     emptyTitle: 'Noch zu wenig Daten',
     emptyBody:
       'Trage ein paar Attacken ein – ab etwa fünf Einträgen erkennt die Auswertung erste Muster.',
@@ -392,8 +388,8 @@ const texts = {
     weekdayTitle: 'Weekday pattern',
     weekdayBody: (day: string, share: number) =>
       `${share > 0 ? `${Math.round(share * 100)}% ` : ''}of your attacks start on ${day}.`,
-    streakTitle: 'Pain-free streak',
-    streakBody: (days: number) => `You have been pain-free for ${days} days.`,
+    gapTitle: 'Last recorded attack',
+    gapBody: (days: number) => `The latest recorded attack date in your diary was ${days} days ago. Unlogged days are not confirmed pain-free days.`,
     emptyTitle: 'Not enough data yet',
     emptyBody: 'Log a few attacks – from about five entries the analysis starts to find patterns.',
   },
@@ -506,13 +502,13 @@ export function buildInsights(ctx: InsightContext): Insight[] {
     });
   }
 
-  const streak = streaks(attacks);
-  if (streak.currentFreeDays >= 7) {
+  const gap = recordedAttackGap(attacks);
+  if (gap.daysSinceLastRecord !== null && gap.daysSinceLastRecord >= 7) {
     insights.push({
-      id: 'streak',
-      level: 'positive',
-      title: t.streakTitle,
-      body: t.streakBody(streak.currentFreeDays),
+      id: 'recording-gap',
+      level: 'info',
+      title: t.gapTitle,
+      body: t.gapBody(gap.daysSinceLastRecord),
     });
   }
 
