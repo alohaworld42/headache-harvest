@@ -20,7 +20,7 @@ import { BackupDialog } from '@/components/backup/BackupDialog';
 import { attacksToCsv, downloadFile, timestampedName } from '@/lib/export';
 import { decryptBackup, encryptBackup, isEncryptedBackup, WrongPassphraseError } from '@/lib/crypto';
 import { KOFI_URL } from '@/lib/donate';
-import { buildBackup, parseBackup } from '@/lib/storage';
+import { BackupWriteError, buildBackup, parseBackup } from '@/lib/storage';
 import { useApp } from '@/store/app-store';
 import { APP_VERSION } from '@/lib/version';
 
@@ -56,10 +56,13 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 export default function SettingsPage() {
   const { t, data, attacks, settings, lang, updateSettings, importAttacks, clearAttacks } = useApp();
   const fileInput = useRef<HTMLInputElement>(null);
+  const readGeneration = useRef(0);
   const [confirmClear, setConfirmClear] = useState(false);
   const [backupMode, setBackupMode] = useState<'create' | 'restore' | null>(null);
   /** Holds an encrypted file until the passphrase has been entered. */
   const [pendingCipher, setPendingCipher] = useState<string | null>(null);
+  // Retain a failed plaintext import only in memory until retry/cancel.
+  const [pendingPlain, setPendingPlain] = useState<string | null>(null);
 
   const exportJson = () => {
     if (!attacks.length) {
@@ -90,12 +93,34 @@ export default function SettingsPage() {
     toast.success(t('toast.imported', count));
   };
 
+  const tryPlainBackup = (text: string) => {
+    try {
+      applyBackupText(text);
+      setPendingPlain(null);
+    } catch (error) {
+      if (error instanceof BackupWriteError) {
+        setPendingPlain(text);
+        toast.error(t('toast.importSaveFailed'), { duration: 10_000 });
+      } else {
+        setPendingPlain(null);
+        toast.error(t('toast.importFailed'));
+      }
+    }
+  };
+
   const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    const generation = ++readGeneration.current;
+    setPendingPlain(null);
+    setPendingCipher(null);
     const reader = new FileReader();
+    reader.onerror = () => {
+      if (generation === readGeneration.current) toast.error(t('toast.importFailed'));
+    };
     reader.onload = () => {
+      if (generation !== readGeneration.current) return;
       const text = String(reader.result);
       // Encrypted files need the passphrase first; plain ones go straight in.
       if (isEncryptedBackup(text)) {
@@ -103,11 +128,7 @@ export default function SettingsPage() {
         setBackupMode('restore');
         return;
       }
-      try {
-        applyBackupText(text);
-      } catch {
-        toast.error(t('toast.importFailed'));
-      }
+      tryPlainBackup(text);
     };
     reader.readAsText(file);
   };
@@ -128,6 +149,7 @@ export default function SettingsPage() {
       setPendingCipher(null);
     } catch (error) {
       if (error instanceof WrongPassphraseError) throw new Error(t('backup.wrongPassphrase'));
+      if (error instanceof BackupWriteError) throw new Error(t('toast.importSaveFailed'));
       throw new Error(t('toast.importFailed'));
     }
   };
@@ -262,6 +284,15 @@ export default function SettingsPage() {
             className="hidden"
             onChange={handleImport}
           />
+          {pendingPlain !== null && (
+            <div className="space-y-2 pb-3 text-sm" role="alert">
+              <p className="text-destructive">{t('toast.importSaveFailed')}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" onClick={() => tryPlainBackup(pendingPlain)}>{t('backup.retryImport')}</Button>
+                <Button variant="ghost" size="sm" onClick={() => setPendingPlain(null)}>{t('action.cancel')}</Button>
+              </div>
+            </div>
+          )}
         </Row>
         <Row title={t('settings.exportCsv')} hint={t('settings.exportCsvHint')}>
           <Button variant="outline" size="sm" className="gap-1.5" onClick={exportCsv}>

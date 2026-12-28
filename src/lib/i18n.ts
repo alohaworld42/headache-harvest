@@ -256,7 +256,9 @@ const de = {
 
   'toast.exported': 'Backup gespeichert',
   'toast.imported': '{0} Einträge übernommen',
-  'toast.importFailed': 'Datei konnte nicht gelesen werden',
+  'toast.importFailed': 'Backup konnte nicht gelesen werden. Keine Daten geändert.',
+  'toast.importSaveFailed': 'Backup konnte nicht gespeichert werden. Keine Daten geändert. Bitte Browserspeicher freigeben und erneut versuchen.',
+  'backup.retryImport': 'Import erneut versuchen',
   'toast.csvExported': 'CSV-Datei gespeichert',
   'toast.cleared': 'Alle Einträge gelöscht',
   'toast.noData': 'Keine Einträge vorhanden',
@@ -525,7 +527,9 @@ const en: Record<TranslationKey, string> = {
 
   'toast.exported': 'Backup saved',
   'toast.imported': '{0} entries merged',
-  'toast.importFailed': 'The file could not be read',
+  'toast.importFailed': 'The backup could not be read. No data was changed.',
+  'toast.importSaveFailed': 'The backup could not be saved. No data was changed. Free browser storage and try again.',
+  'backup.retryImport': 'Retry import',
   'toast.csvExported': 'CSV file saved',
   'toast.cleared': 'All entries deleted',
   'toast.noData': 'No entries available',

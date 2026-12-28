@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -26,6 +26,7 @@ export function BackupDialog({ open, mode, onOpenChange, onSubmit }: BackupDialo
   const [repeat, setRepeat] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const submitting = useRef(false);
 
   useEffect(() => {
     if (open) {
@@ -33,6 +34,7 @@ export function BackupDialog({ open, mode, onOpenChange, onSubmit }: BackupDialo
       setRepeat('');
       setError(null);
       setBusy(false);
+      submitting.current = false;
     }
   }, [open]);
 
@@ -40,6 +42,7 @@ export function BackupDialog({ open, mode, onOpenChange, onSubmit }: BackupDialo
   const strengthLabel = t(`backup.strength.${strength}` as const);
 
   const submit = async () => {
+    if (submitting.current) return;
     setError(null);
     if (passphrase.length < MIN_LENGTH) {
       setError(t('backup.passphraseTooShort'));
@@ -49,6 +52,7 @@ export function BackupDialog({ open, mode, onOpenChange, onSubmit }: BackupDialo
       setError(t('backup.passphraseMismatch'));
       return;
     }
+    submitting.current = true;
     setBusy(true);
     try {
       await onSubmit(passphrase);
@@ -56,12 +60,13 @@ export function BackupDialog({ open, mode, onOpenChange, onSubmit }: BackupDialo
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => { if (!submitting.current) onOpenChange(next); }}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
@@ -124,11 +129,11 @@ export function BackupDialog({ open, mode, onOpenChange, onSubmit }: BackupDialo
             </p>
           )}
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         </div>
 
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" disabled={busy} onClick={() => onOpenChange(false)}>
             {t('action.cancel')}
           </Button>
           <Button onClick={submit} disabled={busy}>

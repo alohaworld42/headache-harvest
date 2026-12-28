@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
   useEffect,
 } from 'react';
@@ -12,6 +13,7 @@ import type { Locale } from 'date-fns';
 import { LOCATIONS, RELIEF, SYMPTOMS, TRIGGERS, resolveLabel } from '@/lib/catalog';
 import { detectLanguage, translate, type Lang, type TranslationKey } from '@/lib/i18n';
 import {
+  BackupWriteError,
   emptyData,
   loadData,
   mergeAttacks,
@@ -59,16 +61,18 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     }
     return loaded;
   });
+  // The ref is updated synchronously by every writer. This avoids side
+  // effects in a deferred/possibly repeated React state updater.
+  const dataRef = useRef(data);
   const persist = useCallback((updater: (current: AppData) => AppData) => {
-    setData((current) => {
-      const next = updater(current);
-      if (!saveData(next)) {
-        // A silent failure here would look like a saved entry that is gone after
-        // the next reload, so the user has to hear about it right away.
-        toast.error(translate(next.settings.language, 'toast.saveFailed'), { duration: 10_000 });
-      }
-      return next;
-    });
+    const next = updater(dataRef.current);
+    if (!saveData(next)) {
+      toast.error(translate(next.settings.language, 'toast.saveFailed'), { duration: 10_000 });
+    }
+    // Keep ordinary unsaved edits visible, as before. Backup import below
+    // is deliberately stricter and only commits after a durable write.
+    dataRef.current = next;
+    setData(next);
   }, []);
 
   useEffect(() => {
@@ -130,22 +134,25 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     [persist],
   );
 
-  const importAttacks = useCallback(
-    (incoming: Attack[], settings?: Partial<Settings>) => {
-      let added = 0;
-      persist((current) => {
-        const merged = mergeAttacks(current.attacks, incoming);
-        added = merged.length - current.attacks.length;
-        return {
-          ...current,
-          attacks: merged,
-          settings: settings ? { ...current.settings, ...settings, onboardingDone: true } : current.settings,
-        };
-      });
-      return incoming.length > 0 ? Math.max(added, 0) || incoming.length : 0;
-    },
-    [persist],
-  );
+  const importAttacks = useCallback((incoming: Attack[], settings?: Partial<Settings>) => {
+    const current = dataRef.current;
+    const merged = mergeAttacks(current.attacks, incoming);
+    const next = {
+      ...current,
+      attacks: merged,
+      settings: settings ? { ...current.settings, ...settings, onboardingDone: true } : current.settings,
+    };
+    const prior = new Map(current.attacks.map((attack) => [attack.id, attack]));
+    const changed = merged.filter((attack) => prior.get(attack.id) !== attack).length;
+    // Replaying the same backup is a genuine no-op, including disk writes.
+    if (changed === 0 && JSON.stringify(next.settings) === JSON.stringify(current.settings)) return 0;
+    // The localStorage write is synchronous. Do not change the in-memory
+    // diary, settings or count until the entire backup has been saved.
+    if (!saveData(next)) throw new BackupWriteError();
+    dataRef.current = next;
+    setData(next);
+    return changed;
+  }, []);
 
   const clearAttacks = useCallback(() => {
     persist((current) => ({ ...current, attacks: [] }));
