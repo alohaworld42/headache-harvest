@@ -133,6 +133,7 @@ export function QuickEntrySheet({
   const [medication, setMedication] = useState<{ name: string; doseMg?: number } | null>(null);
   const [effect, setEffect] = useState<Effectiveness>('unknown');
   const [notes, setNotes] = useState('');
+  const [saveError, setSaveError] = useState(false);
 
   const triggerOptions = useRankedOptions(TRIGGERS, pickTriggers);
   const symptomOptions = useRankedOptions(SYMPTOMS, pickSymptoms);
@@ -172,6 +173,7 @@ export function QuickEntrySheet({
     setMedication(null);
     setEffect('unknown');
     setNotes('');
+    setSaveError(false);
   };
 
   const close = (next: boolean) => {
@@ -233,6 +235,8 @@ export function QuickEntrySheet({
 
   const save = (openEditor = false) => {
     const saved = saveAttack(buildDraft());
+    if (!saved) { setSaveError(true); return; }
+    setSaveError(false);
     toast.success(t('entry.saved'));
     close(false);
     if (openEditor) onOpenFullEditor(saved);
@@ -579,6 +583,7 @@ export function QuickEntrySheet({
           )}
         </div>
 
+        {saveError && <p role="alert" className="mx-4 pb-2 text-sm text-destructive">{t('toast.saveFailed')}</p>}
         <footer className="flex items-center gap-3 border-t px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           {step > 0 && (
             <Button variant="ghost" size="lg" onClick={() => setStep((current) => current - 1)}>

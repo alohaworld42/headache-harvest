@@ -24,6 +24,7 @@ import {
 import type { AppData, Attack, Settings } from '@/lib/types';
 
 type AttackDraft = Omit<Attack, 'id' | 'createdAt' | 'updatedAt'> & { id?: string };
+type CustomSuggestions = Partial<Pick<Settings, 'customTriggers' | 'customSymptoms' | 'customMedications'>>;
 
 interface AppStore {
   data: AppData;
@@ -33,11 +34,11 @@ interface AppStore {
   locale: Locale;
   t: (key: TranslationKey, ...args: (string | number)[]) => string;
   labelFor: (kind: 'trigger' | 'symptom' | 'location' | 'relief', id: string) => string;
-  saveAttack: (draft: AttackDraft) => Attack;
-  deleteAttack: (id: string) => void;
+  saveAttack: (draft: AttackDraft, suggestions?: CustomSuggestions) => Attack | null;
+  deleteAttack: (id: string) => boolean;
   importAttacks: (attacks: Attack[], settings?: Partial<Settings>) => number;
-  clearAttacks: () => void;
-  updateSettings: (patch: Partial<Settings>) => void;
+  clearAttacks: () => boolean;
+  updateSettings: (patch: Partial<Settings>) => boolean;
 }
 
 const AppStoreContext = createContext<AppStore | null>(null);
@@ -67,12 +68,12 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   const persist = useCallback((updater: (current: AppData) => AppData) => {
     const next = updater(dataRef.current);
     if (!saveData(next)) {
-      toast.error(translate(next.settings.language, 'toast.saveFailed'), { duration: 10_000 });
+      toast.error(translate(dataRef.current.settings.language, 'toast.saveFailed'), { duration: 10_000 });
+      return false;
     }
-    // Keep ordinary unsaved edits visible, as before. Backup import below
-    // is deliberately stricter and only commits after a durable write.
     dataRef.current = next;
     setData(next);
+    return true;
   }, []);
 
   useEffect(() => {
@@ -105,32 +106,36 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const saveAttack = useCallback(
-    (draft: AttackDraft) => {
+    (draft: AttackDraft, suggestions?: CustomSuggestions) => {
       const now = new Date().toISOString();
+      const previous = dataRef.current.attacks.find((item) => item.id === draft.id);
       const attack = normalizeAttack({
         ...draft,
         id: draft.id ?? newId(),
-        createdAt: now,
+        createdAt: previous?.createdAt ?? now,
         updatedAt: now,
       } as Attack);
-      persist((current) => {
-        const exists = current.attacks.some((item) => item.id === attack.id);
-        const attacks = exists
-          ? current.attacks.map((item) =>
-              item.id === attack.id ? { ...attack, createdAt: item.createdAt } : item,
-            )
+      const saved = persist((current) => {
+        const attacks = previous
+          ? current.attacks.map((item) => item.id === attack.id ? attack : item)
           : [attack, ...current.attacks];
-        return { ...current, attacks: attacks.sort((a, b) => b.date.localeCompare(a.date)) };
+        // Custom picker options from this draft belong to the same write as
+        // the entry. A failed save must not partly update its metadata.
+        const settings = suggestions ? {
+          ...current.settings,
+          customTriggers: [...new Set([...current.settings.customTriggers, ...(suggestions.customTriggers ?? [])])],
+          customSymptoms: [...new Set([...current.settings.customSymptoms, ...(suggestions.customSymptoms ?? [])])],
+          customMedications: [...new Set([...current.settings.customMedications, ...(suggestions.customMedications ?? [])])],
+        } : current.settings;
+        return { ...current, settings, attacks: attacks.sort((a, b) => b.date.localeCompare(a.date)) };
       });
-      return attack;
+      return saved ? attack : null;
     },
     [persist],
   );
 
   const deleteAttack = useCallback(
-    (id: string) => {
-      persist((current) => ({ ...current, attacks: current.attacks.filter((item) => item.id !== id) }));
-    },
+    (id: string) => persist((current) => ({ ...current, attacks: current.attacks.filter((item) => item.id !== id) })),
     [persist],
   );
 
@@ -154,14 +159,12 @@ export function AppStoreProvider({ children }: { children: React.ReactNode }) {
     return changed;
   }, []);
 
-  const clearAttacks = useCallback(() => {
-    persist((current) => ({ ...current, attacks: [] }));
-  }, [persist]);
+  const clearAttacks = useCallback(() =>
+    persist((current) => ({ ...current, attacks: [] })), [persist]);
 
   const updateSettings = useCallback(
-    (patch: Partial<Settings>) => {
-      persist((current) => ({ ...current, settings: { ...current.settings, ...patch } }));
-    },
+    (patch: Partial<Settings>) =>
+      persist((current) => ({ ...current, settings: { ...current.settings, ...patch } })),
     [persist],
   );
 

@@ -147,15 +147,19 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export function EntryDialog({ open, onOpenChange, attack, defaultDate }: EntryDialogProps) {
-  const { t, lang, settings, saveAttack, deleteAttack, updateSettings } = useApp();
+  const { t, lang, settings, saveAttack, deleteAttack } = useApp();
   const today = new Date().toISOString().slice(0, 10);
   const [draft, setDraft] = useState<DraftState>(() => toDraft(attack, defaultDate ?? today));
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
 
   useEffect(() => {
     if (open) {
       setDraft(toDraft(attack, defaultDate ?? today));
       setConfirmDelete(false);
+      setSaveError(false);
+      setDeleteError(false);
     }
     // The draft is intentionally re-seeded only when the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -165,12 +169,12 @@ export function EntryDialog({ open, onOpenChange, attack, defaultDate }: EntryDi
     setDraft((current) => ({ ...current, [key]: value }));
 
   const triggerOptions = useMemo(
-    () => toOptions(TRIGGERS, settings.customTriggers, lang),
-    [lang, settings.customTriggers],
+    () => toOptions(TRIGGERS, [...new Set([...settings.customTriggers, ...draft.triggers.filter((id) => !TRIGGERS.some((item) => item.id === id))])], lang),
+    [lang, settings.customTriggers, draft.triggers],
   );
   const symptomOptions = useMemo(
-    () => toOptions(SYMPTOMS, settings.customSymptoms, lang),
-    [lang, settings.customSymptoms],
+    () => toOptions(SYMPTOMS, [...new Set([...settings.customSymptoms, ...draft.symptoms.filter((id) => !SYMPTOMS.some((item) => item.id === id))])], lang),
+    [lang, settings.customSymptoms, draft.symptoms],
   );
   const locationOptions = useMemo(() => toOptions(LOCATIONS, [], lang), [lang]);
   const qualityOptions = useMemo(() => toOptions(PAIN_QUALITIES, [], lang), [lang]);
@@ -205,15 +209,6 @@ export function EntryDialog({ open, onOpenChange, attack, defaultDate }: EntryDi
     }));
   };
 
-  const handleCustom = (kind: 'trigger' | 'symptom', value: string) => {
-    if (kind === 'trigger') {
-      if (settings.customTriggers.includes(value)) return;
-      updateSettings({ customTriggers: [...settings.customTriggers, value] });
-    } else {
-      if (settings.customSymptoms.includes(value)) return;
-      updateSettings({ customSymptoms: [...settings.customSymptoms, value] });
-    }
-  };
 
   const handleSave = () => {
     const hours = Number(draft.durationHours) || 0;
@@ -229,11 +224,7 @@ export function EntryDialog({ open, onOpenChange, attack, defaultDate }: EntryDi
         (name) =>
           !medicationSuggestions.some((suggestion) => suggestion.toLowerCase() === name.toLowerCase()),
       );
-    if (unknownMeds.length) {
-      updateSettings({ customMedications: [...settings.customMedications, ...unknownMeds] });
-    }
-
-    saveAttack({
+    const saved = saveAttack({
       id: attack?.id,
       date: draft.date,
       startTime: draft.startTime || undefined,
@@ -253,14 +244,25 @@ export function EntryDialog({ open, onOpenChange, attack, defaultDate }: EntryDi
       menstruation: settings.trackCycle ? draft.menstruation : undefined,
       weatherChange: draft.weatherChange,
       notes: draft.notes.trim() || undefined,
+    }, {
+      customTriggers: draft.triggers.filter((id) => !TRIGGERS.some((item) => item.id === id)),
+      customSymptoms: draft.symptoms.filter((id) => !SYMPTOMS.some((item) => item.id === id)),
+      customMedications: unknownMeds,
     });
+    if (!saved) { setSaveError(true); return; }
+    setSaveError(false);
     toast.success(attack ? t('entry.updated') : t('entry.saved'));
     onOpenChange(false);
   };
 
-  const handleDelete = () => {
+  const handleDelete = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (!attack) return;
-    deleteAttack(attack.id);
+    if (!deleteAttack(attack.id)) {
+      event.preventDefault();
+      setDeleteError(true);
+      return;
+    }
+    setDeleteError(false);
     toast.success(t('entry.deleted'));
     setConfirmDelete(false);
     onOpenChange(false);
@@ -438,7 +440,6 @@ export function EntryDialog({ open, onOpenChange, attack, defaultDate }: EntryDi
                 allowCustom
                 customPlaceholder={t('entry.customPlaceholder')}
                 addLabel={t('entry.add')}
-                onAddCustom={(value) => handleCustom('symptom', value)}
               />
             </Section>
 
@@ -452,7 +453,6 @@ export function EntryDialog({ open, onOpenChange, attack, defaultDate }: EntryDi
                 allowCustom
                 customPlaceholder={t('entry.customPlaceholder')}
                 addLabel={t('entry.add')}
-                onAddCustom={(value) => handleCustom('trigger', value)}
               />
             </Section>
 
@@ -629,6 +629,7 @@ export function EntryDialog({ open, onOpenChange, attack, defaultDate }: EntryDi
             </Section>
           </div>
 
+          {saveError && <p role="alert" className="mx-5 pb-2 text-sm text-destructive">{t('toast.saveFailed')}</p>}
           <div className="flex items-center gap-2 border-t px-5 py-3.5">
             {attack && (
               <Button
@@ -636,7 +637,7 @@ export function EntryDialog({ open, onOpenChange, attack, defaultDate }: EntryDi
                 variant="ghost"
                 size="sm"
                 className="text-destructive hover:text-destructive"
-                onClick={() => setConfirmDelete(true)}
+                onClick={() => { setDeleteError(false); setConfirmDelete(true); }}
               >
                 <Trash2 className="mr-1.5 h-4 w-4" />
                 {t('action.delete')}
@@ -661,6 +662,7 @@ export function EntryDialog({ open, onOpenChange, attack, defaultDate }: EntryDi
             <AlertDialogTitle>{t('entry.deleteConfirm')}</AlertDialogTitle>
             <AlertDialogDescription>{t('entry.deleteConfirmBody')}</AlertDialogDescription>
           </AlertDialogHeader>
+          {deleteError && <p role="alert" className="text-sm text-destructive">{t('toast.saveFailed')}</p>}
           <AlertDialogFooter>
             <AlertDialogCancel>{t('action.cancel')}</AlertDialogCancel>
             <AlertDialogAction

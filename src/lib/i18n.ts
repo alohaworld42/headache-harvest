@@ -263,7 +263,7 @@ const de = {
   'toast.cleared': 'Alle Einträge gelöscht',
   'toast.noData': 'Keine Einträge vorhanden',
   'toast.saveFailed':
-    'Der Eintrag konnte nicht gespeichert werden – der Speicher deines Browsers ist voll oder gesperrt. Sichere deine Daten über Einstellungen → Backup.',
+    'Änderung konnte nicht gespeichert werden. Keine Daten geändert. Bitte Browserspeicher freigeben, Daten sichern und erneut versuchen.',
 
   'common.optional': 'optional',
   'common.entries': 'Einträge',
@@ -534,7 +534,7 @@ const en: Record<TranslationKey, string> = {
   'toast.cleared': 'All entries deleted',
   'toast.noData': 'No entries available',
   'toast.saveFailed':
-    'The entry could not be saved – your browser storage is full or blocked. Please back up your data via Settings → Backup.',
+    'The change could not be saved. No data was changed. Free browser storage, back up your data and try again.',
 
   'common.optional': 'optional',
   'common.entries': 'entries',

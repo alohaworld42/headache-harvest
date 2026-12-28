@@ -58,6 +58,7 @@ export default function SettingsPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const readGeneration = useRef(0);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [clearError, setClearError] = useState(false);
   const [backupMode, setBackupMode] = useState<'create' | 'restore' | null>(null);
   /** Holds an encrypted file until the passphrase has been entered. */
   const [pendingCipher, setPendingCipher] = useState<string | null>(null);
@@ -305,7 +306,7 @@ export default function SettingsPage() {
             variant="ghost"
             size="sm"
             className="gap-1.5 text-destructive hover:text-destructive"
-            onClick={() => setConfirmClear(true)}
+            onClick={() => { setClearError(false); setConfirmClear(true); }}
           >
             <Trash2 className="h-4 w-4" />
             {t('action.delete')}
@@ -353,12 +354,14 @@ export default function SettingsPage() {
             <AlertDialogTitle>{t('settings.dangerConfirm')}</AlertDialogTitle>
             <AlertDialogDescription>{t('settings.dangerConfirmBody')}</AlertDialogDescription>
           </AlertDialogHeader>
+          {clearError && <p role="alert" className="text-sm text-destructive">{t('toast.saveFailed')}</p>}
           <AlertDialogFooter>
             <AlertDialogCancel>{t('action.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                clearAttacks();
+              onClick={(event) => {
+                if (!clearAttacks()) { event.preventDefault(); setClearError(true); return; }
+                setClearError(false);
                 setConfirmClear(false);
                 toast.success(t('toast.cleared'));
               }}
