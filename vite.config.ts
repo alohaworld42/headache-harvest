@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import path from 'path';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 // Absolute origin used for the canonical link and the Open Graph tags in index.html.
 // No trailing slash — the template appends the path. Override via SITE_URL when the
@@ -53,6 +55,30 @@ export default defineConfig({
             `${urls}\n` +
             '</urlset>\n',
         });
+      },
+    },
+    {
+      // Public sw.js is a template, never a generic cache manifest. At the end
+      // of every build, bind the shell and all emitted static assets to its bytes.
+      name: 'offline-build-precache',
+      apply: 'build',
+      writeBundle(options, bundle) {
+        const outDir = path.resolve(options.dir ?? 'dist');
+        const shell = ['index.html', 'manifest.webmanifest', 'favicon-32.png',
+          'apple-touch-icon.png', 'icon.svg', 'icon-192.png', 'icon-512.png',
+          'icon-maskable-512.png', 'og-image.png'];
+        const files = [...new Set([...shell, ...Object.keys(bundle).filter(
+          (file) => file.startsWith('assets/') && !file.endsWith('.map'),
+        )])].sort();
+        const manifest = files.map((file) => ({
+          path: file,
+          integrity: 'sha256-' + createHash('sha256').update(readFileSync(path.join(outDir, file))).digest('base64'),
+        }));
+        const template = readFileSync(path.resolve(__dirname, 'public/sw.js'), 'utf8');
+        const version = createHash('sha256').update(template).update(JSON.stringify(manifest)).digest('hex');
+        writeFileSync(path.join(outDir, 'sw.js'), template
+          .replace('__PWA_BUILD_ID__', JSON.stringify(version))
+          .replace('__PWA_BUILD_FILES__', JSON.stringify(manifest)));
       },
     },
   ],
