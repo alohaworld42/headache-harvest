@@ -1,0 +1,10 @@
+<resources>
+  <string name="app_name">Schmerzverlauf</string>
+  <string name="save_title">Save file</string>
+  <string name="save_message">Save the selected backup or report as a file? Choose the destination yourself. Unencrypted files contain health data.</string>
+  <string name="open_title">Choose backup</string>
+  <string name="open_message">Explicitly select your own backup file. It is checked locally only; encrypted backups require the passphrase in the app.</string>
+  <string name="continue_label">Continue</string>
+  <string name="cancel_label">Cancel</string>
+  <string name="unsupported">The installed WebView does not support this app’s file dialog. Viewing entries remains available; backups require a verified WebView update.</string>
+</resources>

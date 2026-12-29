@@ -1,0 +1,10 @@
+<resources>
+  <string name="app_name">Schmerzverlauf</string>
+  <string name="save_title">Datei speichern</string>
+  <string name="save_message">Möchtest du die ausgewählte Sicherung oder Auswertung als Datei speichern? Wähle anschließend selbst den Speicherort. Unverschlüsselte Dateien enthalten Gesundheitsdaten.</string>
+  <string name="open_title">Sicherung auswählen</string>
+  <string name="open_message">Wähle ausdrücklich eine eigene Sicherungsdatei aus. Sie wird nur lokal geprüft; verschlüsselte Sicherungen benötigen das Passwort in der App.</string>
+  <string name="continue_label">Weiter</string>
+  <string name="cancel_label">Abbrechen</string>
+  <string name="unsupported">Die lokale WebView unterstützt den Datei-Dialog dieser App nicht. Die Eintragsansicht bleibt verfügbar; Sicherungen sind erst nach einer geprüften WebView-Aktualisierung möglich.</string>
+</resources>

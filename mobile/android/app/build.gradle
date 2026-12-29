@@ -1,0 +1,40 @@
+plugins { id 'com.android.application' version '8.13.2' }
+
+def signingInputs = ['SCHMERZVERLAUF_UPLOAD_KEYSTORE','SCHMERZVERLAUF_UPLOAD_STORE_PASSWORD','SCHMERZVERLAUF_UPLOAD_KEY_ALIAS','SCHMERZVERLAUF_UPLOAD_KEY_PASSWORD'].collectEntries { [(it): providers.environmentVariable(it).orNull] }
+def unsignedCandidate = providers.gradleProperty('unsignedCandidate').orNull == 'true'
+if (unsignedCandidate && signingInputs.values().any { it }) throw new GradleException('Unsigned candidate must not receive signing inputs.')
+def signingReady = signingInputs.values().every { it } && file(signingInputs.SCHMERZVERLAUF_UPLOAD_KEYSTORE).isFile()
+if (signingReady && (signingInputs.SCHMERZVERLAUF_UPLOAD_KEY_ALIAS.equalsIgnoreCase('androiddebugkey') || file(signingInputs.SCHMERZVERLAUF_UPLOAD_KEYSTORE).name.equalsIgnoreCase('debug.keystore'))) throw new GradleException('Debug signing is not a release upload key.')
+def webAssets = layout.buildDirectory.dir('generated/assets/nativeWeb')
+android {
+  namespace 'de.schmerzverlauf.android'
+  compileSdk 36
+  defaultConfig {
+    applicationId 'de.schmerzverlauf.android'
+    minSdk 26
+    targetSdk 36
+    versionCode 1
+    versionName '2.0.0'
+  }
+  sourceSets { main.assets.srcDir(webAssets) }
+  signingConfigs {
+    if (signingReady) release {
+      storeFile file(signingInputs.SCHMERZVERLAUF_UPLOAD_KEYSTORE)
+      storePassword signingInputs.SCHMERZVERLAUF_UPLOAD_STORE_PASSWORD
+      keyAlias signingInputs.SCHMERZVERLAUF_UPLOAD_KEY_ALIAS
+      keyPassword signingInputs.SCHMERZVERLAUF_UPLOAD_KEY_PASSWORD
+    }
+  }
+  buildTypes { release { debuggable false; if (signingReady && !unsignedCandidate) signingConfig signingConfigs.release } }
+}
+// Do not silently package stale, incomplete or unreviewed web files.
+tasks.register('verifyNativeWeb', Exec) {
+  commandLine 'node', new File(rootDir, 'prepare-web.mjs').absolutePath, '--verify', webAssets.get().asFile.absolutePath
+}
+tasks.named('preBuild').configure { dependsOn 'verifyNativeWeb' }
+tasks.configureEach {
+  if (name == 'preReleaseBuild') doFirst {
+    if (!signingReady && !unsignedCandidate) throw new GradleException('Supply the stable private upload key through all four SCHMERZVERLAUF_UPLOAD_* variables.')
+  }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }

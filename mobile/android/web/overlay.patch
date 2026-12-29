@@ -1,0 +1,553 @@
+--- a/index.html
++++ b/index.html
+@@ -6,7 +6,7 @@
+     <title>Schmerzverlauf – Schmerztagebuch für Kopfschmerz und Migräne</title>
+     <meta
+       name="description"
+-      content="Kopfschmerzen und Migräne in Sekunden erfassen, Auslöser erkennen und einen Arztbericht als PDF mitnehmen. Alle Daten bleiben lokal auf deinem Gerät."
++      content="Kopfschmerzen und Migräne in Sekunden erfassen, Auslöser erkennen und einen Arztbericht ansehen. Lokaler Android-Teststand."
+     />
+     <meta name="theme-color" content="#f7f9fb" media="(prefers-color-scheme: light)" />
+     <meta name="theme-color" content="#0f151f" media="(prefers-color-scheme: dark)" />
+@@ -31,7 +31,7 @@
+     <meta property="og:title" content="Schmerzverlauf – Schmerztagebuch für Kopfschmerz und Migräne" />
+     <meta
+       property="og:description"
+-      content="Migräne und Kopfschmerzen erfassen, Muster erkennen, Arztbericht drucken. Privat, offline-fähig, ohne Konto."
++      content="Migräne und Kopfschmerzen erfassen, Muster erkennen, Arztbericht ansehen. Lokaler Android-Teststand ohne Konto."
+     />
+     <!-- Crawlers for link previews do not resolve relative image paths. -->
+     <meta property="og:image" content="%SITE_URL%/og-image.png" />
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -2,7 +2,6 @@
+ import { createRoot } from 'react-dom/client';
+ import App from './App';
+ import './index.css';
+-import './lib/install-prompt';
+ 
+ createRoot(document.getElementById('root')!).render(
+   <StrictMode>
+@@ -10,9 +9,4 @@
+   </StrictMode>,
+ );
+ 
+-// The service worker only provides the offline shell; entries live in localStorage.
+-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+-  void navigator.serviceWorker
+-    .register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL })
+-    .catch(() => undefined);
+-}
++// Packaged Android assets are the offline shell; never register a service worker here.
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -19,36 +19,6 @@
+ import { ISO } from '@/lib/analytics';
+ import { AppStoreProvider, useApp } from '@/store/app-store';
+ import type { Attack } from '@/lib/types';
+-
+-/** Fires the daily reminder while the app is open; no push server involved. */
+-function useReminder() {
+-  const { settings, attacks } = useApp();
+-  useEffect(() => {
+-    if (!settings.reminderEnabled || typeof window === 'undefined' || !('Notification' in window)) return;
+-    const key = 'kopfweh.lastReminder';
+-
+-    const tick = () => {
+-      if (Notification.permission !== 'granted') return;
+-      const now = new Date();
+-      const today = format(now, ISO);
+-      if (window.localStorage.getItem(key) === today) return;
+-      const [hour, minute] = settings.reminderTime.split(':').map(Number);
+-      if (now.getHours() < hour || (now.getHours() === hour && now.getMinutes() < minute)) return;
+-      if (attacks.some((attack) => attack.date === today)) return;
+-      window.localStorage.setItem(key, today);
+-      new Notification('Schmerzverlauf', {
+-        body:
+-          settings.language === 'de'
+-            ? 'Wie war dein Tag? Trage deinen Schmerz ein.'
+-            : 'How was your day? Log your pain.',
+-      });
+-    };
+-
+-    tick();
+-    const timer = window.setInterval(tick, 60_000);
+-    return () => window.clearInterval(timer);
+-  }, [settings.reminderEnabled, settings.reminderTime, settings.language, attacks]);
+-}
+ 
+ /**
+  * Points the canonical link at the current route. `index.html` ships the home page as
+@@ -76,7 +46,7 @@
+   const [entryDate, setEntryDate] = useState<string | undefined>();
+   const isMobile = useIsMobile();
+ 
+-  useReminder();
++  // Native reminders are not enabled in this source-only Android candidate.
+   useCanonical();
+ 
+   // On phones a new entry runs through the step-by-step flow; the full form is
+--- a/src/lib/export.ts
++++ b/src/lib/export.ts
+@@ -2,17 +2,8 @@
+ import { LOCATIONS, PAIN_QUALITIES, RELIEF, SYMPTOMS, TRIGGERS, resolveLabel, type Lang } from './catalog';
+ import type { Attack } from './types';
+ 
+-export function downloadFile(content: string, filename: string, mime: string): void {
+-  const blob = new Blob([content], { type: mime });
+-  const url = URL.createObjectURL(blob);
+-  const link = document.createElement('a');
+-  link.href = url;
+-  link.download = filename;
+-  document.body.appendChild(link);
+-  link.click();
+-  document.body.removeChild(link);
+-  URL.revokeObjectURL(url);
+-}
++// Only the isolated Android build replaces browser downloads with confirmed SAF writes.
++export { nativeSave as downloadFile } from './native-backup';
+ 
+ function csvCell(value: unknown, delimiter: string): string {
+   const raw = value == null ? '' : String(value);
+--- a/src/pages/SettingsPage.tsx
++++ b/src/pages/SettingsPage.tsx
+@@ -1,5 +1,5 @@
+-import React, { useRef, useState } from 'react';
+-import { Coffee, Download, FileSpreadsheet, ShieldCheck, Trash2, Upload } from 'lucide-react';
++import React, { useEffect, useRef, useState } from 'react';
++import { Download, FileSpreadsheet, ShieldCheck, Trash2, Upload } from 'lucide-react';
+ import { toast } from 'sonner';
+ import {
+   AlertDialog,
+@@ -19,7 +19,7 @@
+ import { BackupDialog } from '@/components/backup/BackupDialog';
+ import { attacksToCsv, downloadFile, timestampedName } from '@/lib/export';
+ import { decryptBackup, encryptBackup, isEncryptedBackup, WrongPassphraseError } from '@/lib/crypto';
+-import { KOFI_URL } from '@/lib/donate';
++import { nativeOpen } from '@/lib/native-backup';
+ import { BackupWriteError, buildBackup, parseBackup } from '@/lib/storage';
+ import { useApp } from '@/store/app-store';
+ import { APP_VERSION } from '@/lib/version';
+@@ -55,8 +55,8 @@
+ 
+ export default function SettingsPage() {
+   const { t, data, attacks, settings, lang, updateSettings, importAttacks, clearAttacks } = useApp();
+-  const fileInput = useRef<HTMLInputElement>(null);
+   const readGeneration = useRef(0);
++  useEffect(() => () => { readGeneration.current += 1; }, []);
+   const [confirmClear, setConfirmClear] = useState(false);
+   const [clearError, setClearError] = useState(false);
+   const [backupMode, setBackupMode] = useState<'create' | 'restore' | null>(null);
+@@ -65,28 +65,27 @@
+   // Retain a failed plaintext import only in memory until retry/cancel.
+   const [pendingPlain, setPendingPlain] = useState<string | null>(null);
+ 
+-  const exportJson = () => {
+-    if (!attacks.length) {
+-      toast.error(t('toast.noData'));
+-      return;
+-    }
+-    downloadFile(
+-      JSON.stringify(buildBackup(data), null, 2),
+-      timestampedName('schmerzverlauf-backup', 'json'),
+-      'application/json',
+-    );
++  const nativeFileError = lang === 'de' ? 'Datei konnte nicht gespeichert oder gelesen werden (max. 1 MB).' : 'File could not be saved or read (max. 1 MB).';
++  const nativeCancelled = lang === 'de' ? 'Dateiauswahl abgebrochen.' : 'File selection cancelled.';
++  const [fileBusy, setFileBusy] = useState(false);
++  const fileInProgress = useRef(false);
++  const withFile = async (operation: () => Promise<void>) => {
++    if (fileInProgress.current) return;
++    fileInProgress.current = true; setFileBusy(true);
++    try { await operation(); } catch { toast.error(nativeFileError); }
++    finally { fileInProgress.current = false; setFileBusy(false); }
++  };
++  const exportJson = () => withFile(async () => {
++    if (!attacks.length) { toast.error(t('toast.noData')); return; }
++    const saved = await downloadFile(JSON.stringify(buildBackup(data), null, 2), timestampedName('schmerzverlauf-backup', 'json'), 'application/json');
++    if (!saved) return;
+     updateSettings({ lastBackupAt: new Date().toISOString() });
+     toast.success(t('toast.exported'));
+-  };
+-
+-  const exportCsv = () => {
+-    if (!attacks.length) {
+-      toast.error(t('toast.noData'));
+-      return;
+-    }
+-    downloadFile(attacksToCsv(attacks, lang), timestampedName('schmerzverlauf-export', 'csv'), 'text/csv;charset=utf-8');
+-    toast.success(t('toast.csvExported'));
+-  };
++  });
++  const exportCsv = () => withFile(async () => {
++    if (!attacks.length) { toast.error(t('toast.noData')); return; }
++    if (await downloadFile(attacksToCsv(attacks, lang), timestampedName('schmerzverlauf-export', 'csv'), 'text/csv;charset=utf-8')) toast.success(t('toast.csvExported'));
++  });
+ 
+   const applyBackupText = (text: string) => {
+     const parsed = parseBackup(text);
+@@ -109,35 +108,22 @@
+     }
+   };
+ 
+-  const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+-    const file = event.target.files?.[0];
+-    event.target.value = '';
+-    if (!file) return;
++  const handleNativeImport = () => withFile(async () => {
+     const generation = ++readGeneration.current;
++    const text = await nativeOpen();
++    if (text === null || generation !== readGeneration.current) return;
+     setPendingPlain(null);
+     setPendingCipher(null);
+-    const reader = new FileReader();
+-    reader.onerror = () => {
+-      if (generation === readGeneration.current) toast.error(t('toast.importFailed'));
+-    };
+-    reader.onload = () => {
+-      if (generation !== readGeneration.current) return;
+-      const text = String(reader.result);
+-      // Encrypted files need the passphrase first; plain ones go straight in.
+-      if (isEncryptedBackup(text)) {
+-        setPendingCipher(text);
+-        setBackupMode('restore');
+-        return;
+-      }
+-      tryPlainBackup(text);
+-    };
+-    reader.readAsText(file);
+-  };
++    // Exact existing parser and durable merge; no implicit migration or import.
++    if (isEncryptedBackup(text)) { setPendingCipher(text); setBackupMode('restore'); return; }
++    tryPlainBackup(text);
++  });
+ 
+   const createEncryptedBackup = async (passphrase: string) => {
+     if (!attacks.length) throw new Error(t('toast.noData'));
+     const payload = await encryptBackup(JSON.stringify(buildBackup(data)), passphrase);
+-    downloadFile(payload, timestampedName('schmerzverlauf-backup', 'schmerzverlauf'), 'application/json');
++    const saved = await downloadFile(payload, timestampedName('schmerzverlauf-backup', 'schmerzverlauf'), 'application/json').catch(() => { throw new Error(nativeFileError); });
++    if (!saved) throw new Error(nativeCancelled);
+     updateSettings({ lastBackupAt: new Date().toISOString() });
+     toast.success(t('backup.created'));
+   };
+@@ -198,26 +184,7 @@
+             onCheckedChange={(checked) => updateSettings({ trackCycle: checked })}
+           />
+         </Row>
+-        <Row title={t('settings.reminder')} hint={t('settings.reminderHint')}>
+-          <div className="flex items-center gap-2">
+-            <Input
+-              type="time"
+-              value={settings.reminderTime}
+-              onChange={(event) => updateSettings({ reminderTime: event.target.value })}
+-              className="w-[110px]"
+-              disabled={!settings.reminderEnabled}
+-            />
+-            <Switch
+-              checked={settings.reminderEnabled}
+-              onCheckedChange={async (checked) => {
+-                if (checked && 'Notification' in window && Notification.permission === 'default') {
+-                  await Notification.requestPermission();
+-                }
+-                updateSettings({ reminderEnabled: checked });
+-              }}
+-            />
+-          </div>
+-        </Row>
++        <Row title={t('settings.reminder')} hint={lang === 'de' ? 'In dieser lokalen Android-Testversion noch nicht verfügbar.' : 'Not available in this local Android test version.'}><span className="text-xs text-muted-foreground">—</span></Row>
+       </Card>
+ 
+       <Card title={t('settings.profile')}>
+@@ -262,29 +229,22 @@
+ 
+       <Card title={t('settings.data')}>
+         <Row title={t('backup.encrypted')} hint={t('backup.encryptedHint')}>
+-          <Button size="sm" className="gap-1.5" onClick={() => setBackupMode('create')}>
++          <Button size="sm" className="gap-1.5" disabled={fileBusy} onClick={() => setBackupMode('create')}>
+             <ShieldCheck className="h-4 w-4" />
+             {t('backup.create')}
+           </Button>
+         </Row>
+         <Row title={t('settings.exportJson')} hint={t('settings.exportJsonHint')}>
+-          <Button variant="outline" size="sm" className="gap-1.5" onClick={exportJson}>
++          <Button variant="outline" size="sm" className="gap-1.5" disabled={fileBusy} onClick={exportJson}>
+             <Download className="h-4 w-4" />
+             {t('action.export')}
+           </Button>
+         </Row>
+         <Row title={t('settings.importJson')} hint={t('settings.importJsonHint')}>
+-          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => fileInput.current?.click()}>
++          <Button variant="outline" size="sm" className="gap-1.5" disabled={fileBusy} onClick={handleNativeImport}>
+             <Upload className="h-4 w-4" />
+             {t('action.import')}
+           </Button>
+-          <input
+-            ref={fileInput}
+-            type="file"
+-            accept="application/json,.json,.schmerzverlauf,.kopfweh"
+-            className="hidden"
+-            onChange={handleImport}
+-          />
+           {pendingPlain !== null && (
+             <div className="space-y-2 pb-3 text-sm" role="alert">
+               <p className="text-destructive">{t('toast.importSaveFailed')}</p>
+@@ -296,7 +256,7 @@
+           )}
+         </Row>
+         <Row title={t('settings.exportCsv')} hint={t('settings.exportCsvHint')}>
+-          <Button variant="outline" size="sm" className="gap-1.5" onClick={exportCsv}>
++          <Button variant="outline" size="sm" className="gap-1.5" disabled={fileBusy} onClick={exportCsv}>
+             <FileSpreadsheet className="h-4 w-4" />
+             {t('action.export')}
+           </Button>
+@@ -314,17 +274,7 @@
+         </Row>
+       </Card>
+ 
+-      <Card title={t('donate.title')}>
+-        <div className="space-y-3 pt-2">
+-          <p className="text-sm text-muted-foreground">{t('donate.hint')}</p>
+-          <Button asChild variant="outline" size="sm" className="gap-1.5">
+-            <a href={KOFI_URL} target="_blank" rel="noopener noreferrer">
+-              <Coffee className="h-4 w-4" />
+-              {t('donate.short')}
+-            </a>
+-          </Button>
+-        </div>
+-      </Card>
++
+ 
+       <Card title={t('settings.about')}>
+         <p className="py-2 text-sm text-muted-foreground">{t('settings.privacyNote')}</p>
+--- a/src/pages/Dashboard.tsx
++++ b/src/pages/Dashboard.tsx
+@@ -1,7 +1,7 @@
+ import React, { useMemo, useState } from 'react';
+ import { Link } from 'react-router-dom';
+ import { format, subDays } from 'date-fns';
+-import { AlertTriangle, ArrowRight, CalendarPlus, Coffee, ShieldCheck } from 'lucide-react';
++import { AlertTriangle, ArrowRight, CalendarPlus, ShieldCheck } from 'lucide-react';
+ import {
+   Area,
+   AreaChart,
+@@ -16,7 +16,6 @@
+ import { RangeSelect, rangeDays, type RangeValue } from '@/components/common/RangeSelect';
+ import { StatTile } from '@/components/common/StatTile';
+ import { ISO, formatDurationShort, mohByMonth, monthlySeries, recordedAttackGap, summarize } from '@/lib/analytics';
+-import { KOFI_URL } from '@/lib/donate';
+ import { useApp } from '@/store/app-store';
+ import type { Attack } from '@/lib/types';
+ 
+@@ -200,17 +199,7 @@
+         <AttackList attacks={recent} onSelect={onEditEntry} emptyLabel={t('dash.noEntries')} />
+       </section>
+ 
+-      {/* Kept small on purpose – a hint, not a paywall. */}
+-      <a
+-        href={KOFI_URL}
+-        target="_blank"
+-        rel="noopener noreferrer"
+-        className="flex items-center gap-2.5 rounded-xl border bg-muted/30 px-3.5 py-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+-      >
+-        <Coffee className="h-3.5 w-3.5 shrink-0" />
+-        <span className="min-w-0">{t('donate.banner')}</span>
+-        <span className="ml-auto shrink-0 font-medium text-primary">{t('donate.short')}</span>
+-      </a>
++
+     </div>
+   );
+ }
+--- a/src/pages/ReportPage.tsx
++++ b/src/pages/ReportPage.tsx
+@@ -1,7 +1,5 @@
+ import React, { useMemo, useState } from 'react';
+ import { format, parseISO, subDays } from 'date-fns';
+-import { Printer } from 'lucide-react';
+-import { Button } from '@/components/ui/button';
+ import { RangeSelect, rangeDays, type RangeValue } from '@/components/common/RangeSelect';
+ import {
+   ISO,
+@@ -54,10 +52,7 @@
+         </div>
+         <div className="flex items-center gap-2">
+           <RangeSelect value={range} onChange={setRange} />
+-          <Button size="sm" className="gap-1.5" onClick={() => window.print()}>
+-            <Printer className="h-4 w-4" />
+-            <span className="hidden sm:inline">{t('action.print')}</span>
+-          </Button>
++          <span className="text-xs text-muted-foreground">{lang === 'de' ? 'Druck/PDF in dieser Android-Testversion noch nicht verfügbar.' : 'Print/PDF is not available in this Android test version yet.'}</span>
+         </div>
+       </header>
+ 
+--- a/src/components/layout/AppShell.tsx
++++ b/src/components/layout/AppShell.tsx
+@@ -1,9 +1,7 @@
+ import React from 'react';
+-import { Link, NavLink, useLocation } from 'react-router-dom';
+-import { Activity, BarChart3, CalendarDays, Coffee, FileText, Moon, Plus, Settings, Sun } from 'lucide-react';
+-import { InstallPrompt } from '@/components/InstallPrompt';
++import { Link, NavLink } from 'react-router-dom';
++import { Activity, BarChart3, CalendarDays, FileText, Moon, Plus, Settings, Sun } from 'lucide-react';
+ import { Button } from '@/components/ui/button';
+-import { KOFI_URL } from '@/lib/donate';
+ import { cn } from '@/lib/utils';
+ import { useApp } from '@/store/app-store';
+ import type { TranslationKey } from '@/lib/i18n';
+@@ -65,8 +63,7 @@
+ }
+ 
+ export function AppShell({ children, onNewEntry }: AppShellProps) {
+-  const { t, settings } = useApp();
+-  const location = useLocation();
++  const { t } = useApp();
+ 
+   return (
+     <div className="flex min-h-[100dvh] flex-col bg-background">
+@@ -98,17 +95,6 @@
+           </nav>
+ 
+           <div className="ml-auto flex items-center gap-1">
+-            {/* Deliberately quiet: the app is usable for free, so the ask stays a footnote. */}
+-            <Button
+-              asChild
+-              variant="ghost"
+-              size="icon"
+-              className="text-muted-foreground hover:text-foreground"
+-            >
+-              <a href={KOFI_URL} target="_blank" rel="noopener noreferrer" aria-label={t('donate.title')} title={t('donate.title')}>
+-                <Coffee className="h-[1.05rem] w-[1.05rem]" />
+-              </a>
+-            </Button>
+             <ThemeToggle />
+             {/* The label collapses to an icon on phones, so it needs an explicit name. */}
+             <Button size="sm" className="gap-1.5" onClick={onNewEntry} aria-label={t('action.addLong')}>
+@@ -120,8 +106,6 @@
+       </header>
+ 
+       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-6 md:pb-12">
+-        {settings.onboardingDone && location.pathname === '/' && <InstallPrompt />}
+-        {location.pathname === '/settings' && <InstallPrompt settingsPage />}
+         {children}
+       </main>
+ 
+--- a/src/pages/Legal.tsx
++++ b/src/pages/Legal.tsx
+@@ -13,30 +13,30 @@
+ const CONTENT: Record<LegalKind, Record<'de' | 'en', { title: string; blocks: Block[] }>> = {
+   privacy: {
+     de: {
+-      title: 'Datenschutzerklärung',
++      title: 'Datenschutzhinweise – Android-Teststand',
+       blocks: [
+         {
+           heading: 'Kurzfassung',
+           paragraphs: [
+-            'Deine Schmerz-Einträge werden ausschließlich lokal im Speicher deines Browsers (localStorage) abgelegt. Sie werden nicht an einen Server übertragen, nicht ausgewertet und nicht weitergegeben. Es gibt kein Nutzerkonto.',
++            'Die Android-Testversion speichert Einträge im lokalen App-WebView-Speicher. Die App hat keine Netzwerkberechtigung und kein Nutzerkonto. Eine ausdrücklich gewählte Sicherungsdatei kann an den von dir ausgewählten Dateianbieter übergeben werden.',
+           ],
+         },
+         {
+           heading: 'Gesundheitsdaten',
+           paragraphs: [
+-            'Angaben zu Schmerzen, Medikamenten und Symptomen sind Gesundheitsdaten im Sinne von Art. 9 DSGVO. Da sie das Endgerät nicht verlassen, findet keine Verarbeitung durch uns statt. Beim Löschen der Browserdaten oder beim Wechsel des Geräts gehen die Einträge verloren – nutze dafür die Backup-Funktion.',
+-          ],
+-        },
+-        {
+-          heading: 'Hosting und Server-Logs',
+-          paragraphs: [
+-            'Die Anwendung wird über Vercel Inc. ausgeliefert. Beim Abruf der Seite verarbeitet der Hoster technisch notwendige Verbindungsdaten (IP-Adresse, Zeitpunkt, angeforderte Ressource, User-Agent) auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO zur sicheren Bereitstellung des Dienstes.',
+-          ],
+-        },
+-        {
+-          heading: 'Spenden',
+-          paragraphs: [
+-            'Die App ist vollständig kostenlos. Wer die Entwicklung unterstützen möchte, kann freiwillig über Ko-fi spenden. Der Spenden-Button verlinkt lediglich auf die externe Seite von Ko-fi Inc.; wir verarbeiten dabei keine Daten, da die App selbst keine Zahlungs- oder Spenderdaten erhält oder weitergibt. Es gilt die Datenschutzerklärung von Ko-fi.',
++            'Einträge können sensible Gesundheitsdaten enthalten. Deinstallation oder Löschen von App-Daten kann sie entfernen. Erstelle zuvor eine verschlüsselte Sicherung und wähle für rein lokale Speicherung einen Speicherort auf deinem Gerät. Keine automatische Übernahme von Browserdaten.',
++          ],
++        },
++        {
++          heading: 'Lokale Auslieferung',
++          paragraphs: [
++            'Die Android-Testversion enthält die Anwendung als lokale App-Dateien. Sie lädt diese nicht von der öffentlichen Website. Die tatsächliche Store-Freigabe und verbindliche Betreiber-/Datenschutzerklärung stehen noch aus.',
++          ],
++        },
++        {
++          heading: 'Zahlungen',
++          paragraphs: [
++            'Diese Android-Testversion enthält keine Zahlungsfunktion und öffnet keine externen Zahlungsseiten.',
+           ],
+         },
+         {
+@@ -54,30 +54,30 @@
+       ],
+     },
+     en: {
+-      title: 'Privacy policy',
++      title: 'Privacy notes – Android test version',
+       blocks: [
+         {
+           heading: 'In short',
+           paragraphs: [
+-            'Your pain entries are stored exclusively in your browser’s local storage. They are never uploaded, analysed or shared. There is no user account.',
++            'The Android test version stores entries in local app WebView storage. It has no network permission or user account. An explicitly selected backup file may be passed to the document provider you choose.',
+           ],
+         },
+         {
+           heading: 'Health data',
+           paragraphs: [
+-            'Information about pain, medication and symptoms is health data under Art. 9 GDPR. Because it never leaves your device, we do not process it. Clearing browser data or switching devices will remove your entries – use the backup function for that.',
+-          ],
+-        },
+-        {
+-          heading: 'Hosting and server logs',
+-          paragraphs: [
+-            'The app is delivered via Vercel Inc. When you load the page, the host processes technically necessary connection data (IP address, timestamp, requested resource, user agent) under Art. 6(1)(f) GDPR to provide the service securely.',
+-          ],
+-        },
+-        {
+-          heading: 'Donations',
+-          paragraphs: [
+-            'The app is entirely free. Anyone who wants to support its development can donate voluntarily via Ko-fi. The donate button only links to Ko-fi Inc.\u2019s external site; we process no data in doing so, since the app itself never receives or forwards any payment or donor data. Ko-fi\u2019s own privacy policy applies there.',
++            'Entries can contain sensitive health data. Uninstalling or clearing app data may remove them. Make an encrypted backup first and choose an on-device location to keep it local. Browser data is not automatically migrated.',
++          ],
++        },
++        {
++          heading: 'Local delivery',
++          paragraphs: [
++            'The Android test version contains the application as packaged local files. It does not load the public website. Store release and the verified operator/privacy policy remain pending.',
++          ],
++        },
++        {
++          heading: 'Payments',
++          paragraphs: [
++            'This Android test version has no payment feature and opens no external payment pages.',
+           ],
+         },
+         {
+@@ -106,9 +106,9 @@
+           ],
+         },
+         {
+-          heading: '2. Spenden',
+-          paragraphs: [
+-            'Die App finanziert sich ausschließlich über freiwillige Spenden via Ko-fi. Eine Spende ist keine Gegenleistung für eine Funktion der App und begründet keinen Vertrag mit uns; sie läuft vollständig über Ko-fi als eigenständigen Anbieter, dessen eigene Bedingungen gelten.',
++          heading: '2. Zahlungen',
++          paragraphs: [
++            'Die Android-Testversion hat keine integrierte Zahlungsfunktion; Zahlungs- und Store-Freigabe sind nicht Teil dieses Tests.',
+           ],
+         },
+         {
+@@ -141,9 +141,9 @@
+           ],
+         },
+         {
+-          heading: '2. Donations',
+-          paragraphs: [
+-            'The app is funded solely by voluntary donations via Ko-fi. A donation is not consideration for any feature of the app and creates no contract with us; it runs entirely through Ko-fi as an independent provider, whose own terms apply.',
++          heading: '2. Payments',
++          paragraphs: [
++            'The Android test version has no integrated payments; payments and Store release are outside this test.',
+           ],
+         },
+         {
